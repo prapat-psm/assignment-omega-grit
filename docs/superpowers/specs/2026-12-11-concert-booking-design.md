@@ -35,7 +35,7 @@ Assignment สัมภาษณ์งาน (omega grit) จำลองระ�
 ## 3. Goals / Non-goals / Anti-goals
 
 - **Goals:** flow ครบลื่นบนมือถือ, ไม่มีจองซ้ำแม้ยิงพร้อมกัน, deploy ใช้ได้จริง, README อธิบายชัด
-- **Non-goals:** login/สมัครสมาชิก, payment จริง, admin CMS, multi-language, Redis, waiting room จริง, microservices
+- **Non-goals:** login/สมัครสมาชิก, payment จริง (มีแค่หน้าจ่ายเงิน**จำลอง** ดู §12.2), admin CMS, multi-language, Redis, waiting room จริง, microservices
 - **Anti-goals (ถือว่าล้มเหลวแม้ทำงานได้):**
   - demo พังกลางคันเพราะของเสริม ➝ ของเสริมทุกตัวต้องปิด/ถอยได้ (เช่น SSE ล้ม ➝ fallback polling)
   - over-engineer จน flow หลักไม่เสร็จ ➝ flow หลักต้องเสร็จก่อนของเสริมเสมอ
@@ -142,7 +142,8 @@ seats         id uuid PK, event_id FK, zone_id FK, row_label text, number int
 seat_holds    seat_id PK FK→seats, hold_id uuid, event_id, expires_at timestamptz
               INDEX(hold_id), INDEX(expires_at)
 bookings      id uuid PK, code text unique (เช่น "OMG-7K2Q9X"), event_id FK, hold_id uuid unique,
-              customer_name, email, phone, total_satang int, created_at
+              customer_name, email, phone, total_satang int,
+              payment_method text CHECK IN ('promptpay','card','mobile_banking'), created_at
 booking_seats booking_id FK, seat_id FK **UNIQUE**, event_id
 ```
 
@@ -198,7 +199,8 @@ Error format เดียว: `{ error: { code, message, details? } }`
 | `/` | การ์ด event (poster, ชื่อ, วันที่, ราคาเริ่มต้น) |
 | `/events/[slug]` | รายละเอียด + **ผังโซน** (stage ด้านบน, กล่องโซนสีตามราคา, แสดงที่ว่าง) + เลือกจำนวน 1–6 |
 | `/events/[slug]/zones/[zoneId]?qty=N` | **ผังที่นั่ง** grid: ว่าง/ถูกจอง/ถูก hold/ที่เลือก · เลือกได้ครบ N · sticky bottom bar "ยืนยัน N ที่นั่ง ฿xxx" ➝ สร้าง hold |
-| `/checkout/[holdId]` | countdown 10:00 + สรุปที่นั่ง/ราคา + ฟอร์ม ชื่อ/อีเมล/เบอร์ ➝ จอง |
+| `/checkout/[holdId]` | countdown 10:00 + สรุปที่นั่ง/ราคา + ฟอร์ม ชื่อ/อีเมล/เบอร์ ➝ "ถัดไป: ชำระเงิน" |
+| `/checkout/[holdId]/payment` | **หน้าจ่ายเงินจำลอง** (ยืนยันที่นั่งขั้นสุดท้าย): สรุปทั้งหมด + เลือกวิธีจ่าย ➝ "ชำระเงิน (จำลอง)" ➝ จอง |
 | `/bookings/[code]` | ✅ สำเร็จ + QR + รายละเอียด (e-ticket) |
 
 ```
@@ -224,6 +226,16 @@ Error format เดียว: `{ error: { code, message, details? } }`
 โจทย์: "เลือกประเภท, เลือกที่นั่งตามแผนผัง และจำนวนตั๋ว" ➝ **ทุกโซนเป็นที่นั่งมีเลข** (ประเภท = zone/ราคา)
 โซนยืน (standing/GA) **ไม่ทำ** — ถ้าถูกถามตอบได้ว่าใช้ capacity counter + row lock แทน UNIQUE ต่อที่นั่ง
 
+## 12.2 หน้าจ่ายเงินจำลอง (mock payment = ยืนยันที่นั่ง)
+
+- ไม่มีการเชื่อม payment gateway จริงและไม่ได้เก็บข้อมูลบัตร มีแถบบอกชัดว่า "โหมดจำลอง ไม่มีการตัดเงินจริง"
+- ข้อมูลจากฟอร์ม checkout เก็บใน `sessionStorage` (key `checkout:{holdId}`) ถ้าเปิดหน้า payment ตรงๆ โดยไม่มีข้อมูล ให้กลับไปหน้า checkout
+- วิธีจ่าย: PromptPay (แสดง QR ตัวอย่าง), บัตรเครดิต (ช่องกรอกแบบ disabled พร้อมเลขตัวอย่าง), Mobile banking (รายชื่อธนาคาร)
+- กด "ชำระเงิน ฿x (จำลอง)" ➝ แสดง "กำลังชำระเงิน…" 1.5 วินาที ➝ `POST /bookings` พร้อม `paymentMethod` ➝ หน้าสำเร็จ
+- countdown ของ hold ยังเดินต่อในหน้านี้ ถ้าหมดเวลาจะใช้ flow 410 เหมือนเดิม
+- e-ticket แสดงวิธีจ่าย เช่น "ชำระผ่าน PromptPay (จำลอง)"
+- เหตุผล: flow ดูเหมือนระบบจริง (ทุกเจ้าที่สำรวจมีขั้นตอนจ่ายภายในเวลาที่จำกัด) และเป็นจุดที่ตอบ Q&A ได้ว่าถ้าใช้จริงจะต่อ gateway (เช่น Omise/2C2P) ตรงไหน คือเปลี่ยน booking เป็นสถานะ `PENDING_PAYMENT` แล้วยืนยันจาก webhook
+
 ## 13. Seed data
 
 3 events (ชื่อสมมติ ไม่ใช้ศิลปินจริง) แต่ละงาน 3–4 โซน เช่น VIP ฿6,500 (4×10), GOLD ฿4,500 (6×12), SILVER ฿2,500 (8×14)
@@ -237,7 +249,7 @@ Error format เดียว: `{ error: { code, message, details? } }`
   - hold หมดอายุ ➝ จองไม่ได้ (410) และคนอื่น hold ต่อได้
   - double submit `POST /bookings` ➝ ได้ booking เดียว
 - **Component (Vitest + Testing Library):** seat map เลือกเกิน N ไม่ได้, countdown
-- **E2E (Playwright, iPhone viewport):** flow เต็ม event ➝ zone ➝ seats ➝ checkout ➝ QR
+- **E2E (Playwright, iPhone viewport):** flow เต็ม event ➝ zone ➝ seats ➝ checkout ➝ payment (จำลอง) ➝ QR
 - **CI:** GitHub Actions + postgres service container: lint, typecheck, vitest, playwright
 
 ## 15. Deploy (Railway)
@@ -278,7 +290,7 @@ Error format เดียว: `{ error: { code, message, details? } }`
 
 ## 18. Decided vs left to builder
 
-**ตกลงแล้ว (Prapat):** approach A, Railway ทั้งหมด, Level 2 + ของเสริม 1–5, ไม่มี login/payment, demo 15 ธ.ค. 19:00
+**ตกลงแล้ว (Prapat):** approach A, Railway ทั้งหมด, Level 2 + ของเสริม 1–5, ไม่มี login/payment จริง, มีหน้าจ่ายเงินจำลอง (เพิ่ม 12 ธ.ค.), demo 15 ธ.ค. 19:00
 **Claude เป็นคนเลือก (แก้ได้):** Hono, Drizzle, Tailwind, hold 10 นาที, สูงสุด 6 ที่นั่ง/booking, 1 zone/booking, ราคาเป็น satang, SSE + polling fallback, ชื่อศิลปินสมมติ
 **Claude เลือกหลัง review:** QR encode URL `/bookings/{code}`, lint ใช้ ESLint + Prettier (ตาม Next.js default), ไม่มีโซนยืน
 **ปล่อยให้ builder:** UI library เสริม (เช่น shadcn/ui), รูปแบบ booking code, สี/ฟอนต์, โครงไฟล์ภายใน app, วิธี run Postgres ใน test (compose หรือ testcontainers)

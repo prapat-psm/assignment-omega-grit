@@ -15,7 +15,7 @@
 - Prices are integer satang everywhere (`price_satang`, `total_satang`); never floats. Display as `฿6,500`.
 - Timestamps `timestamptz`; display in `Asia/Bangkok`.
 - Hold TTL = 10 minutes (`HOLD_TTL_MS = 600_000`). Max 6 seats per booking (`MAX_SEATS_PER_BOOKING = 6`). One zone per booking.
-- All zones are numbered seats. No standing zones, no login, no payment.
+- All zones are numbered seats. No standing zones, no login, no real payment: payment page is a **mock** (spec §12.2), banner "โหมดจำลอง ไม่มีการตัดเงินจริง".
 - Error body shape is always `{ error: { code, message, details? } }`. Codes: `VALIDATION` 400, `UNAUTHORIZED` 401, `NOT_FOUND` 404, `SEATS_UNAVAILABLE` 409, `HOLD_EXPIRED` 410.
 - Booking page masks PII: email `so***@example.com`, phone `08*****678` (keep first 2 and last 3 digits).
 - Seed uses fictional artist names only.
@@ -66,6 +66,7 @@ apps/web/src/
   app/events/[slug]/page.tsx
   app/events/[slug]/zones/[zoneId]/page.tsx
   app/checkout/[holdId]/page.tsx
+  app/checkout/[holdId]/payment/page.tsx
   app/bookings/[code]/page.tsx
 apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 ```
@@ -83,7 +84,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - `formatSatang(satang: number): string` → `"฿6,500"` (no decimals when whole baht, else `"฿6,500.50"`)
 - `maskEmail(email: string): string`, `maskPhone(phone: string): string`
 - `generateBookingCode(): string` → `OMG-` + 6 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`
-- Zod schemas + inferred types: `SeatStatus` (`'available'|'held'|'booked'`), `EventSummary {id, slug, title, artist, venue, startsAt, posterUrl, minPriceSatang}`, `ZoneWithAvailability {id, name, priceSatang, color, sortOrder, totalSeats, availableSeats}`, `EventDetail = EventSummary & {description, zones}`, `Seat {id, rowLabel, number, status}`, `CreateHoldRequest {eventId, zoneId, seatIds}` (uuid[], 1..6, unique), `Hold {holdId, eventId, zoneId, seats: {id,rowLabel,number}[], zone: {name, priceSatang}, totalSatang, expiresAt, serverNow}`, `CreateBookingRequest {holdId, customerName (1..100 chars, trimmed), email, phone (/^0\d{8,9}$/)}`, `Booking {code, event: EventSummary, zone: {name}, seats: {rowLabel, number}[], customerName, emailMasked, phoneMasked, totalSatang, createdAt}`, `SeatChangeEvent {eventId, seatIds, status}`, `ApiErrorBody`
+- Zod schemas + inferred types: `SeatStatus` (`'available'|'held'|'booked'`), `EventSummary {id, slug, title, artist, venue, startsAt, posterUrl, minPriceSatang}`, `ZoneWithAvailability {id, name, priceSatang, color, sortOrder, totalSeats, availableSeats}`, `EventDetail = EventSummary & {description, zones}`, `Seat {id, rowLabel, number, status}`, `CreateHoldRequest {eventId, zoneId, seatIds}` (uuid[], 1..6, unique), `Hold {holdId, eventId, zoneId, seats: {id,rowLabel,number}[], zone: {name, priceSatang}, totalSatang, expiresAt, serverNow}`, `PaymentMethod` (`'promptpay'|'card'|'mobile_banking'`), `CreateBookingRequest {holdId, customerName (1..100 chars, trimmed), email, phone (/^0\d{8,9}$/), paymentMethod}`, `ContactInfo = Omit<CreateBookingRequest,'holdId'|'paymentMethod'>`, `Booking {code, event: EventSummary, zone: {name}, seats: {rowLabel, number}[], customerName, emailMasked, phoneMasked, totalSatang, paymentMethod, createdAt}`, `SeatChangeEvent {eventId, seatIds, status}`, `ApiErrorBody`
 
 - [ ] **Step 1:** Init workspace (`pnpm init`, workspace globs `apps/*`, `packages/*`), root scripts: `lint`, `typecheck` (`pnpm -r typecheck`), `test` (`pnpm -r test`), `format`. `docker-compose.yml` with `postgres:16-alpine`, user/pass/db `booking`, port 5432, volume `pgdata`, healthcheck `pg_isready`. Add a second database `booking_test` via an init SQL mount.
 - [ ] **Step 2: Write failing tests** in `packages/shared/test/`:
@@ -107,7 +108,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 **Interfaces:**
 - Consumes: `@omega/shared` types.
 - Produces:
-  - Tables exactly as spec §9: `events`, `zones`, `seats` (UNIQUE `(zone_id,row_label,number)`), `seat_holds` (`seat_id` PK, index on `hold_id`, `expires_at`), `bookings` (`code` UNIQUE, `hold_id` UNIQUE), `booking_seats` (`seat_id` UNIQUE). All ids `uuid default gen_random_uuid()`.
+  - Tables exactly as spec §9: `events`, `zones`, `seats` (UNIQUE `(zone_id,row_label,number)`), `seat_holds` (`seat_id` PK, index on `hold_id`, `expires_at`), `bookings` (`code` UNIQUE, `hold_id` UNIQUE, `payment_method` text with CHECK in `promptpay|card|mobile_banking`), `booking_seats` (`seat_id` UNIQUE). All ids `uuid default gen_random_uuid()`.
   - `createDb(url: string): { db: DrizzleDb; sql: postgres.Sql }`
   - `seed(db: DrizzleDb): Promise<void>` — truncates all tables then inserts 3 fictional events; each event zones VIP ฿6,500 (rows A–D × 10), GOLD ฿4,500 (rows E–J × 12), SILVER ฿2,500 (rows K–R × 14); pre-books ~10% of seats via `bookings`/`booking_seats` with fixed code prefix `SEED-`.
   - `test/helpers.ts`: `getTestDb()` (uses `DATABASE_URL_TEST`, runs migrations once), `resetDb()` (= `seed`), `firstEvent()` returning `{event, zones, seats}` for tests.
@@ -177,7 +178,8 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
   - `getBookingByCode(db, code): Promise<Booking>` (masked PII; 404)
   - Routes: `POST /bookings` → 201 (created) / 200 (existing); `GET /bookings/:code`. Notifies `status: 'booked'`.
 - [ ] **Step 1: Write failing tests:**
-  - happy path → 201, code matches `/^OMG-/`, seats `booked`, holds gone, `totalSatang` correct
+  - happy path → 201, code matches `/^OMG-/`, seats `booked`, holds gone, `totalSatang` correct, `paymentMethod === 'promptpay'` stored and returned
+  - `paymentMethod: 'cash'` → 400 `VALIDATION`
   - same body again → 200 with same code; `bookings` count unchanged
   - 10 parallel identical submits → exactly one booking row, all responses same code
   - expired hold → 410 `HOLD_EXPIRED`
@@ -237,20 +239,22 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 5:** Manual: two browser windows, hold in one, other updates within ~1 s.
 - [ ] **Step 6:** Commit `feat(web): interactive seat map with realtime status`.
 
-### Task 9: Checkout countdown + confirmation e-ticket
+### Task 9: Checkout countdown, mock payment, confirmation e-ticket
 
 **Files:**
-- Create: `src/components/{Countdown,TicketQr}.tsx`, `src/app/checkout/[holdId]/page.tsx`, `src/app/bookings/[code]/page.tsx`, `test/Countdown.test.tsx`, `test/checkout.test.tsx`
+- Create: `src/components/{Countdown,TicketQr,PaymentMethodPicker,MockBanner}.tsx`, `src/lib/checkout-storage.ts`, `src/app/checkout/[holdId]/page.tsx`, `src/app/checkout/[holdId]/payment/page.tsx`, `src/app/bookings/[code]/page.tsx`, `test/Countdown.test.tsx`, `test/checkout.test.tsx`, `test/payment.test.tsx`
 
 **Interfaces:**
 - Produces:
   - `<Countdown expiresAt serverNow onExpire>`: offset = `Date.parse(serverNow) - Date.now()` at mount; shows `mm:ss` of `expiresAt - (Date.now() + offset)`; turns red under 60 s; calls `onExpire` once at 0.
   - `<TicketQr value>` renders `qrcode` to a canvas/SVG; value = absolute URL of `/bookings/[code]`.
-  - Checkout: summary (zone, seats `A5, A6`, total), form name/email/phone validated with `CreateBookingRequest` client-side, submit with button disabled while pending → `POST /bookings` → `router.replace('/bookings/'+code)`. 410 or `onExpire` → message "หมดเวลาจองที่นั่ง" + link back to seat map. Back link calls `DELETE /holds/:id` before navigating.
+  - `saveContact(holdId, c: ContactInfo)`, `loadContact(holdId): ContactInfo | null` in `checkout-storage.ts` (sessionStorage key `checkout:{holdId}`).
+  - Checkout: summary (zone, seats `A5, A6`, total), form name/email/phone validated client-side with `ContactInfo` schema → `saveContact` → `router.push('/checkout/'+holdId+'/payment')`. Back link calls `DELETE /holds/:id` before navigating.
+  - Payment (mock): `<MockBanner>` "โหมดจำลอง ไม่มีการตัดเงินจริง"; Countdown continues; recap contact (masked) + summary; `<PaymentMethodPicker value onChange>` radio cards PromptPay (sample QR) / บัตรเครดิต (disabled sample fields) / Mobile banking; button "ชำระเงิน ฿9,000 (จำลอง)" → 1,500 ms "กำลังชำระเงิน…" → `POST /bookings` with `paymentMethod` → `router.replace('/bookings/'+code)`. No contact in storage → redirect to checkout. 410 or `onExpire` on either page → "หมดเวลาจองที่นั่ง" + link back to seat map.
   - Booking page: success header, event, zone, seats, masked contact, total, QR, booking code large.
-- [ ] **Step 1: Write failing tests:** Countdown with `serverNow` 2 min ahead of client still shows `10:00` at mount (skew handled); after advancing fake timers 600 s calls `onExpire` exactly once. Checkout form shows Thai error for phone `"123"` and does not call `fetch`.
+- [ ] **Step 1: Write failing tests:** Countdown with `serverNow` 2 min ahead of client still shows `10:00` at mount (skew handled); after advancing fake timers 600 s calls `onExpire` exactly once. Checkout form shows Thai error for phone `"123"` and does not navigate. Payment page: pay button disabled until a method is chosen; clicking it sends `POST /bookings` body containing `paymentMethod: 'promptpay'` once even on double click; with no stored contact it redirects to `/checkout/{holdId}`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat(web): checkout with hold countdown and QR e-ticket`.
+- [ ] **Step 5:** Commit `feat(web): checkout, mock payment and QR e-ticket`.
 
 ### Task 10: Web container, e2e on mobile, full CI
 
@@ -261,7 +265,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 **Interfaces:**
 - Consumes: all routes.
 - Playwright project uses device `iPhone 13`, `baseURL` `http://localhost:3000`, `--trace off` by default.
-- [ ] **Step 1: Write e2e** `booking.spec.ts`: open `/`, open first event, pick GOLD, qty 2, select 2 available seats, confirm, fill form (`ทดสอบ ระบบ`, `test@example.com`, `0812345678`), submit, expect URL `/bookings/OMG-…`, QR canvas visible, text `08*****678`. Second test: two browser contexts; context A holds seat X; context B sees seat X as not selectable within 3 s.
+- [ ] **Step 1: Write e2e** `booking.spec.ts`: open `/`, open first event, pick GOLD, qty 2, select 2 available seats, confirm, fill form (`ทดสอบ ระบบ`, `test@example.com`, `0812345678`), next, choose PromptPay, pay (mock), expect URL `/bookings/OMG-…`, QR canvas visible, text `08*****678`. Second test: two browser contexts; context A holds seat X; context B sees seat X as not selectable within 3 s.
 - [ ] **Step 2:** Dockerfile: multi-stage, `ARG API_URL`, `next build` standalone, `CMD node apps/web/server.js`.
 - [ ] **Step 3:** `docker compose up --build` (postgres, api, web) then `pnpm --filter @omega/web exec playwright test --trace off` → PASS.
 - [ ] **Step 4:** CI `e2e` job: `docker compose up -d --build --wait`, run Playwright, upload report on failure.
