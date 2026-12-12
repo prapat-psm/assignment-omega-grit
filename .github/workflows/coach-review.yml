@@ -55,7 +55,7 @@ jobs:
             2. Tests: is the behaviour really tested? Missing cases? Function coverage gaps?
             3. Design: layering (shared / helper / service / route / hook / component / page),
                naming, Server vs Client Components, data fetching, a11y, mobile-first.
-            4. Conventions: PR title type (feature, cosmetic, fix, hotfix, modifier), Thai
+            4. Conventions: PR title type (feature, cosmetic, fix, hotfix), Thai
                description with purpose / how it works / test results, commits split by layer
                per docs/conventions/commits.md.
             5. Security: input validation, secrets, PII masking.
