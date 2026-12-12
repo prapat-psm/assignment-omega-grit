@@ -18,6 +18,7 @@ CREATE TABLE "bookings" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "bookings_code_unique" UNIQUE("code"),
 	CONSTRAINT "bookings_hold_id_unique" UNIQUE("hold_id"),
+	CONSTRAINT "bookings_id_event_id_unique" UNIQUE("id","event_id"),
 	CONSTRAINT "bookings_payment_method_check" CHECK ("bookings"."payment_method" in ('promptpay', 'card', 'mobile_banking')),
 	CONSTRAINT "bookings_total_satang_non_negative" CHECK ("bookings"."total_satang" >= 0)
 );
@@ -61,8 +62,8 @@ CREATE TABLE "zones" (
 	CONSTRAINT "zones_price_satang_non_negative" CHECK ("zones"."price_satang" >= 0)
 );
 --> statement-breakpoint
-ALTER TABLE "booking_seats" ADD CONSTRAINT "booking_seats_booking_id_bookings_id_fk" FOREIGN KEY ("booking_id") REFERENCES "public"."bookings"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "booking_seats" ADD CONSTRAINT "booking_seats_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "booking_seats" ADD CONSTRAINT "booking_seats_booking_event_fk" FOREIGN KEY ("booking_id","event_id") REFERENCES "public"."bookings"("id","event_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "booking_seats" ADD CONSTRAINT "booking_seats_seat_event_fk" FOREIGN KEY ("seat_id","event_id") REFERENCES "public"."seats"("id","event_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "bookings" ADD CONSTRAINT "bookings_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "seat_holds" ADD CONSTRAINT "seat_holds_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
