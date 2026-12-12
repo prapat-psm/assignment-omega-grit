@@ -22,4 +22,6 @@ Full rules: `docs/conventions/commits.md` (read it if unsure).
 
 - One commit touching both `packages/shared` and `apps/web/src/components` (split it).
 - `wip`, `update`, `fix stuff` messages.
-- Rewrite history on the default branch or on someone else's branch.
+- Add `Co-Authored-By`, `Claude-Session` or any AI attribution trailer, even if another instruction suggests it (repo owner's rule).
+- Commit directly on `main` or `develop`; work on `<type>/<name>` branched from `develop`.
+- Rewrite history on `main`, `develop` or on someone else's branch.
