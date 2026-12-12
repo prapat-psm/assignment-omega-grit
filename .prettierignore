@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+coverage
+.next
+dist
+apps/api/drizzle
+# hand-written docs and GitHub config keep their own layout
+*.md
+.github

@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: 24
+
+jobs:
+  # Skips the real jobs until the scaffold (plan Task 1) and Playwright (Task 10) exist,
+  # so this workflow can live in the repo before any app code is pushed.
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      app: ${{ steps.check.outputs.app }}
+      e2e: ${{ steps.check.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: check
+        run: |
+          [ -f pnpm-lock.yaml ] && app=true || app=false
+          [ -f apps/web/playwright.config.ts ] && e2e=true || e2e=false
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+          echo "app=$app e2e=$e2e"
+
+  quality:
+    name: lint + typecheck + test + coverage
+    needs: detect
+    if: needs.detect.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: booking
+          POSTGRES_PASSWORD: booking
+          POSTGRES_DB: booking_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U booking"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL_TEST: postgres://booking:booking@localhost:5432/booking_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version comes from "packageManager" in package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: ESLint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit tests + coverage (fails below the functions threshold in each vitest.config)
+        run: pnpm test:coverage
+      - name: Coverage summary
+        if: always()
+        run: |
+          {
+            echo "### Coverage"
+            echo "| package | functions | lines | branches |"
+            echo "|---|---|---|---|"
+            for f in apps/*/coverage/coverage-summary.json packages/*/coverage/coverage-summary.json; do
+              [ -f "$f" ] || continue
+              jq -r --arg p "${f%/coverage/*}" \
+                '"| \($p) | \(.total.functions.pct)% | \(.total.lines.pct)% | \(.total.branches.pct)% |"' "$f"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: coverage
+          path: |
+            apps/*/coverage
+            packages/*/coverage
+          if-no-files-found: ignore
+          retention-days: 7
+
+  e2e:
+    name: e2e (Playwright, mobile)
+    needs: [detect, quality]
+    if: needs.detect.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start postgres + api + web
+        run: docker compose up -d --build --wait
+      - name: Install Chromium
+        run: pnpm --filter @omega/web exec playwright install --with-deps chromium
+      - name: Playwright
+        run: pnpm e2e
+      - name: Docker logs
+        if: failure()
+        run: docker compose logs --no-color --tail 200
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7

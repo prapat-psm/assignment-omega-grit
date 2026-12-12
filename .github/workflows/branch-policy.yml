@@ -1,0 +1,40 @@
+name: Branch policy
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  only-develop-to-main:
+    runs-on: ubuntu-latest
+    steps:
+      - name: main (Production) accepts PRs from develop (UAT) only
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::PR into main must come from develop. Open this PR against develop first (docs/conventions/branching.md)."
+            exit 1
+          fi
+          echo "OK: develop -> main"
+
+  # Release PR rule (docs/conventions/versioning.md): every package has the same version,
+  # and it is newer than the last v* tag, so the tag created on main is never a duplicate.
+  version-bumped:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Same version in every package.json
+        run: node scripts/version.mjs check
+      - name: Version is newer than the last tag
+        run: |
+          LAST=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          node scripts/version.mjs newer "$LAST"
