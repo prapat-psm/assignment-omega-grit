@@ -2,7 +2,8 @@ import { z } from 'zod';
 
 const EnvSchema = z.object({
   DATABASE_URL: z.string().min(1),
-  ADMIN_TOKEN: z.string().min(1),
+  // Guards the admin demo reset (wipes all data): no short, guessable tokens.
+  ADMIN_TOKEN: z.string().min(16, 'ADMIN_TOKEN must be at least 16 chars'),
   PORT: z.coerce.number().int().positive().default(4000),
 });
 export type Env = z.infer<typeof EnvSchema>;
