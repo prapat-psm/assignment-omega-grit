@@ -10,6 +10,11 @@ describe('maskEmail', () => {
     expect(maskEmail('a@x.io')).toBe('a***@x.io');
   });
 
+  it('always hides at least one char of a short local part', () => {
+    expect(maskEmail('ab@x.com')).toBe('a***@x.com');
+    expect(maskEmail('abc@x.com')).toBe('ab***@x.com');
+  });
+
   it('masks everything when there is no @', () => {
     expect(maskEmail('not-an-email')).toBe('***');
   });
