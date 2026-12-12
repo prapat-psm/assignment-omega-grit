@@ -155,15 +155,16 @@ export function assertSeedAllowed(env: Record<string, string | undefined>): void
 
 /* CLI: pnpm --filter @omega/api db:seed */
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const { loadDbEnv } = await import('../env');
+  const { createDb } = await import('./client');
+  // Validate env first so a missing DATABASE_URL is reported as such, then guard.
+  const { DATABASE_URL } = loadDbEnv();
   try {
-    assertSeedAllowed(process.env);
+    assertSeedAllowed({ ...process.env, DATABASE_URL });
   } catch (err) {
     console.error((err as Error).message);
     process.exit(1);
   }
-  const { loadDbEnv } = await import('../env');
-  const { createDb } = await import('./client');
-  const { DATABASE_URL } = loadDbEnv();
   const { db, sql: pool } = createDb(DATABASE_URL, { max: 1 });
   await seed(db);
   console.log('seeded 3 events');
