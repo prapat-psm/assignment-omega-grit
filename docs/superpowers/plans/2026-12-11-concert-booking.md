@@ -21,7 +21,7 @@
 - Seed uses fictional artist names only.
 - Env validated with Zod at process start (crash with the missing var name). api: `DATABASE_URL`, `PORT` (default 4000), `ADMIN_TOKEN`. web: `API_URL` (needed at build time too).
 - Every extra (SSE, QR, e2e) must degrade safely: SSE failure ➝ polling every 5 s.
-- Commits split by layer, types `feature|cosmetic|fix|hotfix|modifier|test|docs|chore|ci`: see `docs/conventions/commits.md` (skill `.claude/skills/commit`). Each task ends with a PR per `docs/conventions/pull-requests.md` (skill `.claude/skills/pr`); CI + AI coach review run on it.
+- Commits split by layer, types `feature|cosmetic|fix|hotfix|test|docs|chore|ci`: see `docs/conventions/commits.md` (skill `.claude/skills/commit`). Each task ends with a PR per `docs/conventions/pull-requests.md` (skill `.claude/skills/pr`); CI + AI coach review run on it.
 - Every `vitest.config.ts` sets `coverage: { provider: 'v8', include: ['src/**'], reporter: ['text', 'json-summary', 'html'], thresholds: { functions: 80 } }` (web: `functions: 60`, exclude `src/app/**`, covered by e2e). Add `@vitest/coverage-v8`.
 
 ## Review Focus

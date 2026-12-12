@@ -1,4 +1,4 @@
-<!-- Title: <type>: <สรุป>  โดย type = feature | cosmetic | fix | hotfix | modifier -->
+<!-- Title: <type>: <สรุป>  โดย type = feature | cosmetic | fix | hotfix -->
 
 ## ทำอะไร
 

@@ -31,7 +31,7 @@ For each item, before changing code:
 
 ## 3. Fix in one round
 
-- One commit per fix, typed per `docs/conventions/commits.md` (`fix(db)`, `modifier(db)`, `test(config)`...). No force-push; extra commits are fine.
+- One commit per fix, typed per `docs/conventions/commits.md` (`fix(db)`, `test(config)`...). No force-push; extra commits are fine.
 - Run `pnpm verify` once for the whole round, then push **once** (each push re-runs CI and the coach).
 - Reply on each thread (`gh api -X POST $R/pulls/$N/comments/<id>/replies -f body=...`) with what changed, then resolve it (`gh api -X POST $R/pulls/$N/ccr/comments/<id>/resolve`).
 - Update the PR description (test matrix, counts, coverage) so it matches the new head.
