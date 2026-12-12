@@ -50,6 +50,8 @@ export const zones = pgTable(
   },
   (t) => [
     index('zones_event_id_idx').on(t.eventId),
+    // Target for seats_zone_event_fk.
+    unique('zones_id_event_id_unique').on(t.id, t.eventId),
     check('zones_price_satang_non_negative', sql`${t.priceSatang} >= 0`),
   ],
 );
@@ -61,13 +63,16 @@ export const seats = pgTable(
     eventId: uuid('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
-    zoneId: uuid('zone_id')
-      .notNull()
-      .references(() => zones.id, { onDelete: 'cascade' }),
+    zoneId: uuid('zone_id').notNull(),
     rowLabel: text('row_label').notNull(),
     number: integer('number').notNull(),
   },
   (t) => [
+    foreignKey({
+      name: 'seats_zone_event_fk',
+      columns: [t.zoneId, t.eventId],
+      foreignColumns: [zones.id, zones.eventId],
+    }).onDelete('cascade'),
     unique('seats_zone_row_number_unique').on(t.zoneId, t.rowLabel, t.number),
     // Target for the composite FKs below: a hold/booking row's event_id must match its seat.
     unique('seats_id_event_id_unique').on(t.id, t.eventId),

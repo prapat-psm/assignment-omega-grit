@@ -59,6 +59,7 @@ CREATE TABLE "zones" (
 	"price_satang" integer NOT NULL,
 	"color" text NOT NULL,
 	"sort_order" integer NOT NULL,
+	CONSTRAINT "zones_id_event_id_unique" UNIQUE("id","event_id"),
 	CONSTRAINT "zones_price_satang_non_negative" CHECK ("zones"."price_satang" >= 0)
 );
 --> statement-breakpoint
@@ -69,7 +70,7 @@ ALTER TABLE "bookings" ADD CONSTRAINT "bookings_event_id_events_id_fk" FOREIGN K
 ALTER TABLE "seat_holds" ADD CONSTRAINT "seat_holds_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "seat_holds" ADD CONSTRAINT "seat_holds_seat_event_fk" FOREIGN KEY ("seat_id","event_id") REFERENCES "public"."seats"("id","event_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "seats" ADD CONSTRAINT "seats_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "seats" ADD CONSTRAINT "seats_zone_id_zones_id_fk" FOREIGN KEY ("zone_id") REFERENCES "public"."zones"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "seats" ADD CONSTRAINT "seats_zone_event_fk" FOREIGN KEY ("zone_id","event_id") REFERENCES "public"."zones"("id","event_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "zones" ADD CONSTRAINT "zones_event_id_events_id_fk" FOREIGN KEY ("event_id") REFERENCES "public"."events"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "booking_seats_booking_id_idx" ON "booking_seats" USING btree ("booking_id");--> statement-breakpoint
 CREATE INDEX "seat_holds_hold_id_idx" ON "seat_holds" USING btree ("hold_id");--> statement-breakpoint

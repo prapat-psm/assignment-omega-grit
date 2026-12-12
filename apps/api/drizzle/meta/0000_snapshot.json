@@ -1,5 +1,5 @@
 {
-  "id": "46403b73-a181-423f-929a-32f9e89ff04a",
+  "id": "ebf1444d-dd7f-46fd-a38b-13ab07f572b1",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -458,15 +458,17 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "seats_zone_id_zones_id_fk": {
-          "name": "seats_zone_id_zones_id_fk",
+        "seats_zone_event_fk": {
+          "name": "seats_zone_event_fk",
           "tableFrom": "seats",
           "tableTo": "zones",
           "columnsFrom": [
-            "zone_id"
+            "zone_id",
+            "event_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "event_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -571,7 +573,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "zones_id_event_id_unique": {
+          "name": "zones_id_event_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "event_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {
         "zones_price_satang_non_negative": {
