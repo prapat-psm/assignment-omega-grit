@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import type { DrizzleDb } from '../db/client';
-import { ApiError } from '../lib/errors';
+import { ApiError, parseInput } from '../lib/errors';
 import { findZoneInEvent, getEventDetail, listEvents } from '../services/events';
 import { getSeatsForZone } from '../services/seats';
 
@@ -17,7 +17,7 @@ export function eventRoutes(db: DrizzleDb) {
       return c.json(detail);
     })
     .get('/events/:slug/zones/:zoneId/seats', async (c) => {
-      const zoneId = ZoneId.parse(c.req.param('zoneId'));
+      const zoneId = parseInput(ZoneId, c.req.param('zoneId'));
       if (!(await findZoneInEvent(db, c.req.param('slug'), zoneId))) {
         throw new ApiError(404, 'NOT_FOUND', 'Zone not found in this event');
       }
