@@ -1,0 +1,125 @@
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+
+/**
+ * Tables from spec §9. Double booking is blocked by the database itself:
+ * - seat_holds.seat_id is the PK  -> a seat can have only one active hold
+ * - booking_seats.seat_id UNIQUE  -> a seat can be booked only once
+ * - bookings.hold_id UNIQUE       -> a retried checkout creates one booking
+ */
+
+const id = () =>
+  uuid('id')
+    .primaryKey()
+    .default(sql`gen_random_uuid()`);
+const createdAt = () => timestamp('created_at', { withTimezone: true }).notNull().defaultNow();
+
+export const events = pgTable('events', {
+  id: id(),
+  slug: text('slug').notNull().unique(),
+  title: text('title').notNull(),
+  artist: text('artist').notNull(),
+  venue: text('venue').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  posterUrl: text('poster_url').notNull(),
+  description: text('description').notNull(),
+});
+
+export const zones = pgTable(
+  'zones',
+  {
+    id: id(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    priceSatang: integer('price_satang').notNull(),
+    color: text('color').notNull(),
+    sortOrder: integer('sort_order').notNull(),
+  },
+  (t) => [
+    index('zones_event_id_idx').on(t.eventId),
+    check('zones_price_satang_non_negative', sql`${t.priceSatang} >= 0`),
+  ],
+);
+
+export const seats = pgTable(
+  'seats',
+  {
+    id: id(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    zoneId: uuid('zone_id')
+      .notNull()
+      .references(() => zones.id, { onDelete: 'cascade' }),
+    rowLabel: text('row_label').notNull(),
+    number: integer('number').notNull(),
+  },
+  (t) => [
+    unique('seats_zone_row_number_unique').on(t.zoneId, t.rowLabel, t.number),
+    index('seats_event_id_idx').on(t.eventId),
+  ],
+);
+
+export const seatHolds = pgTable(
+  'seat_holds',
+  {
+    seatId: uuid('seat_id')
+      .primaryKey()
+      .references(() => seats.id, { onDelete: 'cascade' }),
+    holdId: uuid('hold_id').notNull(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index('seat_holds_hold_id_idx').on(t.holdId),
+    index('seat_holds_expires_at_idx').on(t.expiresAt),
+  ],
+);
+
+export const bookings = pgTable(
+  'bookings',
+  {
+    id: id(),
+    code: text('code').notNull().unique(),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+    holdId: uuid('hold_id').notNull().unique(),
+    customerName: text('customer_name').notNull(),
+    email: text('email').notNull(),
+    phone: text('phone').notNull(),
+    totalSatang: integer('total_satang').notNull(),
+    paymentMethod: text('payment_method', {
+      enum: ['promptpay', 'card', 'mobile_banking'],
+    }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check(
+      'bookings_payment_method_check',
+      sql`${t.paymentMethod} in ('promptpay', 'card', 'mobile_banking')`,
+    ),
+    check('bookings_total_satang_non_negative', sql`${t.totalSatang} >= 0`),
+  ],
+);
+
+export const bookingSeats = pgTable(
+  'booking_seats',
+  {
+    bookingId: uuid('booking_id')
+      .notNull()
+      .references(() => bookings.id, { onDelete: 'cascade' }),
+    seatId: uuid('seat_id')
+      .notNull()
+      .unique('booking_seats_seat_id_unique')
+      .references(() => seats.id, { onDelete: 'cascade' }),
+    eventId: uuid('event_id')
+      .notNull()
+      .references(() => events.id, { onDelete: 'cascade' }),
+  },
+  (t) => [index('booking_seats_booking_id_idx').on(t.bookingId)],
+);
