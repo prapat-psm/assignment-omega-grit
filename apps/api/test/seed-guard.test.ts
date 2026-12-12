@@ -1,17 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { assertSeedAllowed } from '../src/db/seed';
 
-describe('db:seed production guard', () => {
-  it('allows seeding outside production', () => {
-    expect(() => assertSeedAllowed({})).not.toThrow();
-    expect(() => assertSeedAllowed({ NODE_ENV: 'development' })).not.toThrow();
+const LOCAL = 'postgres://booking:booking@localhost:5432/booking';
+const DOCKER = 'postgres://booking:booking@postgres:5432/booking';
+const REMOTE = 'postgres://u:p@db.railway.internal:5432/railway';
+
+describe('db:seed guard (fail-closed)', () => {
+  it('allows a local database', () => {
+    expect(() => assertSeedAllowed({ DATABASE_URL: LOCAL })).not.toThrow();
+    expect(() => assertSeedAllowed({ DATABASE_URL: DOCKER })).not.toThrow();
+    expect(() =>
+      assertSeedAllowed({ DATABASE_URL: 'postgres://b:b@127.0.0.1:5432/b' }),
+    ).not.toThrow();
   });
 
-  it('refuses to truncate in production without ALLOW_SEED=true', () => {
-    expect(() => assertSeedAllowed({ NODE_ENV: 'production' })).toThrow(/ALLOW_SEED=true/);
+  it('refuses a remote database even when NODE_ENV is not set', () => {
+    expect(() => assertSeedAllowed({ DATABASE_URL: REMOTE })).toThrow(/ALLOW_SEED=true/);
   });
 
-  it('allows production when ALLOW_SEED=true (demo reset)', () => {
-    expect(() => assertSeedAllowed({ NODE_ENV: 'production', ALLOW_SEED: 'true' })).not.toThrow();
+  it('refuses production even on a local host', () => {
+    expect(() => assertSeedAllowed({ DATABASE_URL: LOCAL, NODE_ENV: 'production' })).toThrow(
+      /ALLOW_SEED=true/,
+    );
+  });
+
+  it('refuses an unparsable DATABASE_URL', () => {
+    expect(() => assertSeedAllowed({ DATABASE_URL: 'not a url' })).toThrow(/ALLOW_SEED=true/);
+  });
+
+  it('allows anything with ALLOW_SEED=true (first deploy, demo reset)', () => {
+    expect(() =>
+      assertSeedAllowed({ DATABASE_URL: REMOTE, NODE_ENV: 'production', ALLOW_SEED: 'true' }),
+    ).not.toThrow();
   });
 });

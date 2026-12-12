@@ -128,14 +128,28 @@ export async function seed(db: DrizzleDb): Promise<void> {
   });
 }
 
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]', 'postgres']);
+
+function isLocalDatabase(url: string | undefined): boolean {
+  try {
+    return LOCAL_HOSTS.has(new URL(url ?? '').hostname);
+  } catch {
+    return false;
+  }
+}
+
 /**
- * The db:seed CLI wipes every table. Refuse on production unless explicitly allowed,
- * so a wrong DATABASE_URL can't delete real bookings. `seed()` itself has no guard:
- * tests and the admin demo reset (Task 6) call it on purpose.
+ * The db:seed CLI wipes every table, so it is fail-closed: it only runs on a local
+ * database (localhost / docker compose `postgres`) outside production, unless
+ * ALLOW_SEED=true. A forgotten NODE_ENV can't delete real bookings.
+ * `seed()` itself has no guard: tests and the admin demo reset (Task 6) call it on purpose.
  */
 export function assertSeedAllowed(env: Record<string, string | undefined>): void {
-  if (env.NODE_ENV === 'production' && env.ALLOW_SEED !== 'true') {
-    throw new Error('Refusing to truncate a production database. Set ALLOW_SEED=true to override.');
+  if (env.ALLOW_SEED === 'true') return;
+  if (env.NODE_ENV === 'production' || !isLocalDatabase(env.DATABASE_URL)) {
+    throw new Error(
+      'Refusing to truncate a non-local or production database. Set ALLOW_SEED=true to override.',
+    );
   }
 }
 
