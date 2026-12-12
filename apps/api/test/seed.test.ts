@@ -181,6 +181,44 @@ describe('constraints', () => {
     expect(code).toBe('23514');
   });
 
+  it('seat_holds event must match the seat event', async () => {
+    const { seats: s } = await firstEvent(db);
+    const [otherEvent] = await db
+      .select()
+      .from(events)
+      .where(rawSql`${events.id} <> ${s[0]!.eventId}`)
+      .limit(1);
+    const code = await pgErrorCode(
+      db.insert(seatHolds).values({
+        seatId: s[0]!.id,
+        eventId: otherEvent!.id,
+        holdId: randomUUID(),
+        expiresAt: new Date(Date.now() + 600_000),
+      }),
+    );
+    expect(code).toBe('23503');
+  });
+
+  it('booking_seats event must match the seat event', async () => {
+    const { event, seats: s } = await firstEvent(db);
+    const booked = new Set((await db.select().from(bookingSeats)).map((b) => b.seatId));
+    const free = s.find((seat) => !booked.has(seat.id))!;
+    const [otherEvent] = await db
+      .select()
+      .from(events)
+      .where(rawSql`${events.id} <> ${event.id}`)
+      .limit(1);
+    const [booking] = await db.insert(bookings).values(bookingRow(event.id)).returning();
+    const code = await pgErrorCode(
+      db.insert(bookingSeats).values({
+        bookingId: booking!.id,
+        seatId: free.id,
+        eventId: otherEvent!.id,
+      }),
+    );
+    expect(code).toBe('23503');
+  });
+
   it('seats unique per zone, row and number', async () => {
     const { seats: s } = await firstEvent(db);
     const seat = s[0]!;

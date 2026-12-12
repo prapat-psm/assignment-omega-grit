@@ -1,5 +1,5 @@
 {
-  "id": "d6f05546-d667-453f-a9fc-b6248a5ba0cd",
+  "id": "ab92cf54-1486-4430-80fd-9397057dc3bc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -58,19 +58,6 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "booking_seats_seat_id_seats_id_fk": {
-          "name": "booking_seats_seat_id_seats_id_fk",
-          "tableFrom": "booking_seats",
-          "tableTo": "seats",
-          "columnsFrom": [
-            "seat_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "booking_seats_event_id_events_id_fk": {
           "name": "booking_seats_event_id_events_id_fk",
           "tableFrom": "booking_seats",
@@ -80,6 +67,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "booking_seats_seat_event_fk": {
+          "name": "booking_seats_seat_event_fk",
+          "tableFrom": "booking_seats",
+          "tableTo": "seats",
+          "columnsFrom": [
+            "seat_id",
+            "event_id"
+          ],
+          "columnsTo": [
+            "id",
+            "event_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -344,19 +346,6 @@
         }
       },
       "foreignKeys": {
-        "seat_holds_seat_id_seats_id_fk": {
-          "name": "seat_holds_seat_id_seats_id_fk",
-          "tableFrom": "seat_holds",
-          "tableTo": "seats",
-          "columnsFrom": [
-            "seat_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "seat_holds_event_id_events_id_fk": {
           "name": "seat_holds_event_id_events_id_fk",
           "tableFrom": "seat_holds",
@@ -366,6 +355,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "seat_holds_seat_event_fk": {
+          "name": "seat_holds_seat_event_fk",
+          "tableFrom": "seat_holds",
+          "tableTo": "seats",
+          "columnsFrom": [
+            "seat_id",
+            "event_id"
+          ],
+          "columnsTo": [
+            "id",
+            "event_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -467,6 +471,14 @@
             "zone_id",
             "row_label",
             "number"
+          ]
+        },
+        "seats_id_event_id_unique": {
+          "name": "seats_id_event_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "event_id"
           ]
         }
       },
