@@ -1,3 +1,4 @@
+import { PaymentMethod } from '@omega/shared';
 import { sql } from 'drizzle-orm';
 import {
   check,
@@ -18,6 +19,9 @@ import {
  * - bookings.hold_id UNIQUE       -> a retried checkout creates one booking
  * - composite FKs on event_id -> a hold/booking can't mix seats or bookings of another event
  */
+
+/** Non-empty tuple type Drizzle's text enum needs; values come from @omega/shared. */
+const PAYMENT_METHODS = PaymentMethod.options as [PaymentMethod, ...PaymentMethod[]];
 
 const id = () =>
   uuid('id')
@@ -118,15 +122,14 @@ export const bookings = pgTable(
     email: text('email').notNull(),
     phone: text('phone').notNull(),
     totalSatang: integer('total_satang').notNull(),
-    paymentMethod: text('payment_method', {
-      enum: ['promptpay', 'card', 'mobile_banking'],
-    }).notNull(),
+    // Allowed values come from @omega/shared so the API schema and the DB can't drift.
+    paymentMethod: text('payment_method', { enum: PAYMENT_METHODS }).notNull(),
     createdAt: createdAt(),
   },
   (t) => [
     check(
       'bookings_payment_method_check',
-      sql`${t.paymentMethod} in ('promptpay', 'card', 'mobile_banking')`,
+      sql`${t.paymentMethod} in (${sql.raw(PAYMENT_METHODS.map((m) => `'${m}'`).join(', '))})`,
     ),
     check('bookings_total_satang_non_negative', sql`${t.totalSatang} >= 0`),
     // Target for booking_seats_booking_event_fk.

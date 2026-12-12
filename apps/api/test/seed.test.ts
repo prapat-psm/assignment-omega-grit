@@ -267,3 +267,10 @@ describe('constraints', () => {
     expect(code).toBe('23505');
   });
 });
+
+describe('shared contract', () => {
+  it('payment_method values match @omega/shared PaymentMethod', async () => {
+    const { PaymentMethod } = await import('@omega/shared');
+    expect(bookings.paymentMethod.enumValues).toEqual(PaymentMethod.options);
+  });
+});
