@@ -109,6 +109,7 @@ export const ErrorCode = z.enum([
   'NOT_FOUND',
   'SEATS_UNAVAILABLE',
   'HOLD_EXPIRED',
+  'INTERNAL',
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
 

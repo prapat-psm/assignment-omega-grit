@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
+  ApiErrorBody,
   CreateBookingRequest,
   CreateHoldRequest,
   HOLD_TTL_MS,
@@ -89,5 +90,22 @@ describe('enums', () => {
   it('lists seat statuses and payment methods', () => {
     expect(SeatStatus.options).toEqual(['available', 'held', 'booked']);
     expect(PaymentMethod.options).toEqual(['promptpay', 'card', 'mobile_banking']);
+  });
+});
+
+describe('ApiErrorBody', () => {
+  it.each([
+    'VALIDATION',
+    'UNAUTHORIZED',
+    'NOT_FOUND',
+    'SEATS_UNAVAILABLE',
+    'HOLD_EXPIRED',
+    'INTERNAL',
+  ])('parses code %s', (code) => {
+    expect(ApiErrorBody.safeParse({ error: { code, message: 'x' } }).success).toBe(true);
+  });
+
+  it('rejects an unknown code', () => {
+    expect(ApiErrorBody.safeParse({ error: { code: 'TEAPOT', message: 'x' } }).success).toBe(false);
   });
 });
