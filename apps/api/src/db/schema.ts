@@ -80,6 +80,10 @@ export const seats = pgTable(
   ],
 );
 
+/**
+ * Note: the DB can't stop a hold on a seat that is already in booking_seats (two tables).
+ * The holds service (Task 4) must check booking_seats inside the same transaction.
+ */
 export const seatHolds = pgTable(
   'seat_holds',
   {
