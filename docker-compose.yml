@@ -6,9 +6,11 @@ services:
       POSTGRES_PASSWORD: booking
       POSTGRES_DB: booking
     ports:
-      - '5432:5432'
+      # localhost only: dev password is public in this repo
+      - '127.0.0.1:5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # runs only when pgdata is empty; old volume without booking_test ➝ docker compose down -v
       - ./docker/postgres-init.sql:/docker-entrypoint-initdb.d/01-test-db.sql:ro
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U booking -d booking']
