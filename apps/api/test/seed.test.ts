@@ -219,6 +219,25 @@ describe('constraints', () => {
     expect(code).toBe('23503');
   });
 
+  it('booking_seats event must match the booking event', async () => {
+    const { event, seats: s } = await firstEvent(db);
+    const booked = new Set((await db.select().from(bookingSeats)).map((b) => b.seatId));
+    const free = s.find((seat) => !booked.has(seat.id))!;
+    const [otherEvent] = await db
+      .select()
+      .from(events)
+      .where(rawSql`${events.id} <> ${event.id}`)
+      .limit(1);
+    // Booking belongs to another event, seat + event_id belong to the first event.
+    const [booking] = await db.insert(bookings).values(bookingRow(otherEvent!.id)).returning();
+    const code = await pgErrorCode(
+      db
+        .insert(bookingSeats)
+        .values({ bookingId: booking!.id, seatId: free.id, eventId: event.id }),
+    );
+    expect(code).toBe('23503');
+  });
+
   it('seats unique per zone, row and number', async () => {
     const { seats: s } = await firstEvent(db);
     const seat = s[0]!;

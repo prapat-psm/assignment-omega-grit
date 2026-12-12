@@ -16,7 +16,7 @@ import {
  * - seat_holds.seat_id is the PK  -> a seat can have only one active hold
  * - booking_seats.seat_id UNIQUE  -> a seat can be booked only once
  * - bookings.hold_id UNIQUE       -> a retried checkout creates one booking
- * - (seat_id, event_id) composite FKs -> a hold/booking can't point at another event's seat
+ * - composite FKs on event_id -> a hold/booking can't mix seats or bookings of another event
  */
 
 const id = () =>
@@ -120,21 +120,26 @@ export const bookings = pgTable(
       sql`${t.paymentMethod} in ('promptpay', 'card', 'mobile_banking')`,
     ),
     check('bookings_total_satang_non_negative', sql`${t.totalSatang} >= 0`),
+    // Target for booking_seats_booking_event_fk.
+    unique('bookings_id_event_id_unique').on(t.id, t.eventId),
   ],
 );
 
 export const bookingSeats = pgTable(
   'booking_seats',
   {
-    bookingId: uuid('booking_id')
-      .notNull()
-      .references(() => bookings.id, { onDelete: 'cascade' }),
+    bookingId: uuid('booking_id').notNull(),
     seatId: uuid('seat_id').notNull().unique('booking_seats_seat_id_unique'),
     eventId: uuid('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
   },
   (t) => [
+    foreignKey({
+      name: 'booking_seats_booking_event_fk',
+      columns: [t.bookingId, t.eventId],
+      foreignColumns: [bookings.id, bookings.eventId],
+    }).onDelete('cascade'),
     foreignKey({
       name: 'booking_seats_seat_event_fk',
       columns: [t.seatId, t.eventId],

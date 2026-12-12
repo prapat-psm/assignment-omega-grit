@@ -1,5 +1,5 @@
 {
-  "id": "ab92cf54-1486-4430-80fd-9397057dc3bc",
+  "id": "46403b73-a181-423f-929a-32f9e89ff04a",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -45,19 +45,6 @@
         }
       },
       "foreignKeys": {
-        "booking_seats_booking_id_bookings_id_fk": {
-          "name": "booking_seats_booking_id_bookings_id_fk",
-          "tableFrom": "booking_seats",
-          "tableTo": "bookings",
-          "columnsFrom": [
-            "booking_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
         "booking_seats_event_id_events_id_fk": {
           "name": "booking_seats_event_id_events_id_fk",
           "tableFrom": "booking_seats",
@@ -67,6 +54,21 @@
           ],
           "columnsTo": [
             "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "booking_seats_booking_event_fk": {
+          "name": "booking_seats_booking_event_fk",
+          "tableFrom": "booking_seats",
+          "tableTo": "bookings",
+          "columnsFrom": [
+            "booking_id",
+            "event_id"
+          ],
+          "columnsTo": [
+            "id",
+            "event_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -198,6 +200,14 @@
           "nullsNotDistinct": false,
           "columns": [
             "hold_id"
+          ]
+        },
+        "bookings_id_event_id_unique": {
+          "name": "bookings_id_event_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "event_id"
           ]
         }
       },
