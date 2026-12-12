@@ -1,11 +1,22 @@
 import { sql } from 'drizzle-orm';
-import { check, index, integer, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from 'drizzle-orm/pg-core';
 
 /**
  * Tables from spec §9. Double booking is blocked by the database itself:
  * - seat_holds.seat_id is the PK  -> a seat can have only one active hold
  * - booking_seats.seat_id UNIQUE  -> a seat can be booked only once
  * - bookings.hold_id UNIQUE       -> a retried checkout creates one booking
+ * - (seat_id, event_id) composite FKs -> a hold/booking can't point at another event's seat
  */
 
 const id = () =>
@@ -58,6 +69,8 @@ export const seats = pgTable(
   },
   (t) => [
     unique('seats_zone_row_number_unique').on(t.zoneId, t.rowLabel, t.number),
+    // Target for the composite FKs below: a hold/booking row's event_id must match its seat.
+    unique('seats_id_event_id_unique').on(t.id, t.eventId),
     index('seats_event_id_idx').on(t.eventId),
   ],
 );
@@ -65,9 +78,7 @@ export const seats = pgTable(
 export const seatHolds = pgTable(
   'seat_holds',
   {
-    seatId: uuid('seat_id')
-      .primaryKey()
-      .references(() => seats.id, { onDelete: 'cascade' }),
+    seatId: uuid('seat_id').primaryKey(),
     holdId: uuid('hold_id').notNull(),
     eventId: uuid('event_id')
       .notNull()
@@ -75,6 +86,11 @@ export const seatHolds = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
   (t) => [
+    foreignKey({
+      name: 'seat_holds_seat_event_fk',
+      columns: [t.seatId, t.eventId],
+      foreignColumns: [seats.id, seats.eventId],
+    }).onDelete('cascade'),
     index('seat_holds_hold_id_idx').on(t.holdId),
     index('seat_holds_expires_at_idx').on(t.expiresAt),
   ],
@@ -113,13 +129,17 @@ export const bookingSeats = pgTable(
     bookingId: uuid('booking_id')
       .notNull()
       .references(() => bookings.id, { onDelete: 'cascade' }),
-    seatId: uuid('seat_id')
-      .notNull()
-      .unique('booking_seats_seat_id_unique')
-      .references(() => seats.id, { onDelete: 'cascade' }),
+    seatId: uuid('seat_id').notNull().unique('booking_seats_seat_id_unique'),
     eventId: uuid('event_id')
       .notNull()
       .references(() => events.id, { onDelete: 'cascade' }),
   },
-  (t) => [index('booking_seats_booking_id_idx').on(t.bookingId)],
+  (t) => [
+    foreignKey({
+      name: 'booking_seats_seat_event_fk',
+      columns: [t.seatId, t.eventId],
+      foreignColumns: [seats.id, seats.eventId],
+    }).onDelete('cascade'),
+    index('booking_seats_booking_id_idx').on(t.bookingId),
+  ],
 );
