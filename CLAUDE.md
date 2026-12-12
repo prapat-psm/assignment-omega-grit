@@ -4,4 +4,4 @@
 - Commits: split by layer, see `docs/conventions/commits.md` (skill `commit`).
 - PRs: typed title + easy Thai description, see `docs/conventions/pull-requests.md` (skill `pr`).
 - **No AI attribution**: no `Co-Authored-By`, `Claude-Session` or "Generated with Claude Code" lines in commits or PRs.
-- Prapat writes the app code; Claude explains, unblocks and reviews unless asked to implement.
+- Claude writes the app code task by task (superpowers workflow: TDD, verification, self review) and opens PRs into `develop`; Prapat reviews and merges. Task briefs: project file `tasks/task-briefs.md`.
