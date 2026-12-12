@@ -15,3 +15,5 @@
 | #8 release | coverage threshold ควรตามหลังของจริง ไม่ตั้งต่ำไว้ (ได้ 100% แต่ตั้ง 80%) | apply later: ยก threshold หลัง API/web มี test ครบ (Task 6 / 10) | Task 6, 10 |
 | #8 release | booking code 6 ตัว ชนกันตอน insert จะ retry กี่ครั้ง? | apply later: retry 3 ครั้งเมื่อเจอ `23505` บน `bookings.code` แล้วคืน `INTERNAL`; 30^6 ≈ 729 ล้าน โอกาสชนต่ำมาก ไม่ต้องยาวขึ้น | Task 5 |
 | #10 ci | ถ้า tag มีแล้วแต่ชี้ commit เก่า? | answer: `version-bumped` บังคับ bump ทุก release จึงไม่ควรเกิด; ถ้าเกิดให้ถือว่าลืม bump แล้วแก้ด้วย release ใหม่ | `versioning.md` |
+| #12 db | ถ้าลบวิธีจ่ายออกจาก `PaymentMethod` แต่ DB มี booking เก่าใช้ค่านั้น? | answer: migration เปลี่ยน CHECK จะ fail (แถวเก่าผิดกฎใหม่) ให้ทำ 2 ขั้น: ปิดการรับค่าใหม่ที่ API ก่อน แล้วค่อยย้าย/ยอมรับค่าเก่า (เช่น `NOT VALID` constraint หรือ map เป็นค่าใหม่) ก่อนเปลี่ยน CHECK | - |
+| #12 db | test ต้องพิสูจน์ที่ปลายทาง (DB จริง) ไม่ใช่แค่ type | มีอยู่แล้ว: `payment_method check` insert `'cash'` ได้ `23514`; เพิ่ม guard ให้ `sql.raw` ใช้ได้แค่ identifier | `schema.ts` |
