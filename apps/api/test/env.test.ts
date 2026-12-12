@@ -1,22 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadDbEnv, loadEnv, parseEnv } from '../src/env';
 
+const TOKEN = 'x'.repeat(16);
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
 describe('env validation', () => {
   it('parses a full env and defaults PORT to 4000', () => {
-    const env = parseEnv({ DATABASE_URL: 'postgres://u:p@localhost:5432/db', ADMIN_TOKEN: 't' });
+    const env = parseEnv({ DATABASE_URL: 'postgres://u:p@localhost:5432/db', ADMIN_TOKEN: TOKEN });
     expect(env).toEqual({
       DATABASE_URL: 'postgres://u:p@localhost:5432/db',
-      ADMIN_TOKEN: 't',
+      ADMIN_TOKEN: TOKEN,
       PORT: 4000,
     });
   });
 
   it('throws naming DATABASE_URL when it is missing', () => {
-    expect(() => parseEnv({ ADMIN_TOKEN: 't' })).toThrow(/DATABASE_URL/);
+    expect(() => parseEnv({ ADMIN_TOKEN: TOKEN })).toThrow(/DATABASE_URL/);
   });
 
   it('names every missing variable at once', () => {
@@ -24,8 +26,16 @@ describe('env validation', () => {
   });
 
   it('rejects a non-numeric PORT', () => {
-    expect(() => parseEnv({ DATABASE_URL: 'postgres://x', ADMIN_TOKEN: 't', PORT: 'abc' })).toThrow(
-      /PORT/,
+    expect(() =>
+      parseEnv({ DATABASE_URL: 'postgres://x', ADMIN_TOKEN: TOKEN, PORT: 'abc' }),
+    ).toThrow(/PORT/);
+  });
+});
+
+describe('ADMIN_TOKEN', () => {
+  it('rejects a token shorter than 16 chars (it guards the demo reset)', () => {
+    expect(() => parseEnv({ DATABASE_URL: 'postgres://x', ADMIN_TOKEN: 'short' })).toThrow(
+      /ADMIN_TOKEN/,
     );
   });
 });
@@ -35,7 +45,7 @@ describe('loadEnv', () => {
     const exit = vi.spyOn(process, 'exit').mockImplementation((() => undefined) as never);
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 
-    loadEnv({ ADMIN_TOKEN: 't' });
+    loadEnv({ ADMIN_TOKEN: TOKEN });
 
     expect(exit).toHaveBeenCalledWith(1);
     expect(error.mock.calls.flat().join(' ')).toMatch(/DATABASE_URL/);
