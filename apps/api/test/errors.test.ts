@@ -1,0 +1,67 @@
+import { Hono } from 'hono';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
+import { ApiError, errorHandler, notFoundHandler } from '../src/lib/errors';
+
+function appThatThrows(err: unknown) {
+  const app = new Hono();
+  app.get('/boom', () => {
+    throw err;
+  });
+  app.onError(errorHandler);
+  app.notFound(notFoundHandler);
+  return app;
+}
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('errorHandler', () => {
+  it('maps ApiError to its status and body', async () => {
+    const res = await appThatThrows(
+      new ApiError(409, 'SEATS_UNAVAILABLE', 'Seats taken', { seatIds: ['a'] }),
+    ).request('/boom');
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      error: { code: 'SEATS_UNAVAILABLE', message: 'Seats taken', details: { seatIds: ['a'] } },
+    });
+  });
+
+  it('leaves details out when there are none', async () => {
+    const res = await appThatThrows(new ApiError(404, 'NOT_FOUND', 'Nope')).request('/boom');
+    expect(await res.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'Nope' } });
+  });
+
+  it('maps ZodError to 400 VALIDATION with issues', async () => {
+    const zodErr = z.object({ n: z.number() }).safeParse({ n: 'x' }).error;
+    const res = await appThatThrows(zodErr).request('/boom');
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as {
+      error: { code: string; details: { path: unknown[] }[] };
+    };
+    expect(body.error.code).toBe('VALIDATION');
+    expect(body.error.details[0]?.path).toEqual(['n']);
+  });
+
+  it('maps unknown errors to 500 INTERNAL without leaking internals', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const secret = new Error('password authentication failed: SELECT * FROM bookings');
+    const res = await appThatThrows(secret).request('/boom');
+    expect(res.status).toBe(500);
+    const text = await res.text();
+    expect(JSON.parse(text)).toEqual({
+      error: { code: 'INTERNAL', message: 'Something went wrong. Please try again.' },
+    });
+    expect(text).not.toMatch(/SELECT|password|stack|at /);
+    expect(log).toHaveBeenCalledWith(expect.any(String), secret);
+  });
+});
+
+describe('notFoundHandler', () => {
+  it('returns 404 NOT_FOUND in the same shape', async () => {
+    const res = await appThatThrows(null).request('/nope');
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({
+      error: { code: 'NOT_FOUND', message: 'Route GET /nope not found' },
+    });
+  });
+});
