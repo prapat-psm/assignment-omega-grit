@@ -31,15 +31,13 @@ describe('errorHandler', () => {
     expect(await res.json()).toEqual({ error: { code: 'NOT_FOUND', message: 'Nope' } });
   });
 
-  it('maps ZodError to 400 VALIDATION with issues', async () => {
+  it('maps a ZodError that skipped parseInput to 500, since it is a server bug', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const zodErr = z.object({ n: z.number() }).safeParse({ n: 'x' }).error;
     const res = await appThatThrows(zodErr).request('/boom');
-    expect(res.status).toBe(400);
-    const body = (await res.json()) as {
-      error: { code: string; details: { path: unknown[] }[] };
-    };
-    expect(body.error.code).toBe('VALIDATION');
-    expect(body.error.details[0]?.path).toEqual(['n']);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toMatchObject({ error: { code: 'INTERNAL' } });
+    expect(log).toHaveBeenCalledWith(expect.any(String), zodErr);
   });
 
   it('maps unknown errors to 500 INTERNAL without leaking internals', async () => {
