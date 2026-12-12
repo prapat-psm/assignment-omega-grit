@@ -28,3 +28,13 @@ git push -u origin feature/seat-map     # เปิด PR ➝ develop
 3. Release PR `develop ➝ main` ตั้งชื่อ `release: <วันที่หรือสรุป>` และใช้ **Create a merge commit** เพื่อให้ `main` กับ `develop` มีประวัติเดียวกัน (ถ้า rebase/squash, SHA จะไม่ตรงกันและ PR ครั้งถัดไปจะ conflict)
 4. ห้าม force push / ลบ `main` และ `develop`
 5. ลบ branch งานหลัง merge
+
+## Rulesets (GitHub)
+
+ไฟล์ต้นฉบับอยู่ที่ `.github/rulesets/main.json` และ `develop.json` นำเข้าได้ที่ Settings → Rules → Rulesets → New ruleset → **Import a ruleset**
+
+| | `main` | `develop` |
+|---|---|---|
+| ห้ามลบ / force push | ✓ | ✓ |
+| ต้องผ่าน PR (approve 0 คนเพราะทำคนเดียว) | ✓ merge commit เท่านั้น | ✓ rebase เท่านั้น |
+| check ที่ต้องผ่าน | `only-develop-to-main`, `detect`, `lint + typecheck + test + coverage` | `detect`, `lint + typecheck + test + coverage` |
