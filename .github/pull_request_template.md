@@ -16,6 +16,8 @@
 
 ## ผลเทส
 
+- [ ] self code review แล้ว (ก่อนเปิด PR) แก้ข้อที่เจอแล้ว
+- [ ] `pnpm verify` ผ่าน (lint + typecheck + test:coverage)
 - [ ] `pnpm lint` ผ่าน
 - [ ] `pnpm typecheck` ผ่าน
 - [ ] `pnpm test:coverage` ผ่าน: functions __ %

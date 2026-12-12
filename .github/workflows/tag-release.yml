@@ -1,0 +1,40 @@
+name: Tag release
+
+# After a release PR (develop -> main) merges, tag main with v<root package.json version>
+# and publish a GitHub Release with auto-generated notes. One source of truth: package.json.
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: tag-release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check versions match
+        run: node scripts/version.mjs check
+      - name: Create tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          # Idempotent: a re-run after a half-finished run (tag pushed, release failed) completes it.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "::notice::Release $TAG already exists, nothing to do"
+            exit 0
+          fi
+          if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            git tag "$TAG" "$GITHUB_SHA"
+            git push origin "$TAG"
+          fi
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG"
+          echo "### Released $TAG" >> "$GITHUB_STEP_SUMMARY"
