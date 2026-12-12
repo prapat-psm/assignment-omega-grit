@@ -29,7 +29,8 @@
 2. **User goes back from checkout and re-picks** ➝ old hold must be released, not block their own seats for 10 min (test in Task 4: `DELETE /holds/:id` frees seats; Task 9: back button calls it).
 3. **Seat ids from another zone/event, or duplicates, in `POST /holds`** ➝ 400 `VALIDATION`, nothing held (tests in Task 4).
 4. **Double submit / retry of `POST /bookings`** ➝ same booking code, one row (test in Task 5).
-5. **Client clock skew** ➝ countdown uses server `expiresAt` offset by `serverNow` from the hold response, not raw `Date.now()` (test in Task 9 `Countdown`).
+5. **Payment page opened in a new tab / after storage cleared** ➝ no contact data, redirect to `/checkout/{holdId}` instead of a broken form; hold that expires during the 1.5 s fake processing ➝ 410 path, never a success screen (tests in Task 9).
+6. **Client clock skew** ➝ countdown uses server `expiresAt` offset by `serverNow` from the hold response, not raw `Date.now()` (test in Task 9 `Countdown`).
 
 ---
 
@@ -251,7 +252,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
   - `saveContact(holdId, c: ContactInfo)`, `loadContact(holdId): ContactInfo | null` in `checkout-storage.ts` (sessionStorage key `checkout:{holdId}`).
   - Checkout: summary (zone, seats `A5, A6`, total), form name/email/phone validated client-side with `ContactInfo` schema → `saveContact` → `router.push('/checkout/'+holdId+'/payment')`. Back link calls `DELETE /holds/:id` before navigating.
   - Payment (mock): `<MockBanner>` "โหมดจำลอง ไม่มีการตัดเงินจริง"; Countdown continues; recap contact (masked) + summary; `<PaymentMethodPicker value onChange>` radio cards PromptPay (sample QR) / บัตรเครดิต (disabled sample fields) / Mobile banking; button "ชำระเงิน ฿9,000 (จำลอง)" → 1,500 ms "กำลังชำระเงิน…" → `POST /bookings` with `paymentMethod` → `router.replace('/bookings/'+code)`. No contact in storage → redirect to checkout. 410 or `onExpire` on either page → "หมดเวลาจองที่นั่ง" + link back to seat map.
-  - Booking page: success header, event, zone, seats, masked contact, total, QR, booking code large.
+  - Booking page: success header, event, zone, seats, masked contact, total, payment method label (`PromptPay (จำลอง)`), `<MockBanner>`, QR, booking code large.
 - [ ] **Step 1: Write failing tests:** Countdown with `serverNow` 2 min ahead of client still shows `10:00` at mount (skew handled); after advancing fake timers 600 s calls `onExpire` exactly once. Checkout form shows Thai error for phone `"123"` and does not navigate. Payment page: pay button disabled until a method is chosen; clicking it sends `POST /bookings` body containing `paymentMethod: 'promptpay'` once even on double click; with no stored contact it redirects to `/checkout/{holdId}`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
 - [ ] **Step 5:** Commit `feat(web): checkout, mock payment and QR e-ticket`.
@@ -299,10 +300,10 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 
 | Day | Tasks |
 |---|---|
-| Fri 11 | 1 |
-| Sat 12 | 2, 3, 4, 5 |
-| Sun 13 | 6, 7, 8 |
-| Mon 14 | 9, 10, 11 (deploy) |
+| Sat 12 (from 16:00) | 1, 2 |
+| Sun 13 | 3, 4, 5, 6 (do SSE last) |
+| Mon 14 | 7, 8, 9 · deploy a first version on Railway by evening (Task 11 step 2) |
+| Tue 15 (until 12:00) | 10, 11 README + smoke on phone |
 | Tue 15 | freeze 12:00, rehearse |
 
-Cut order if late: SSE in Task 6/8 (keep polling) ➝ e2e in Task 10 ➝ QR in Task 9. Never cut Tasks 4, 5 or deploy.
+Prapat writes the code; this schedule is tight for one person. Cut order if late: SSE in Task 6/8 (keep polling) ➝ e2e in Task 10 ➝ payment page down to PromptPay only ➝ QR in Task 9. Never cut Tasks 4, 5 or deploy.

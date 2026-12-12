@@ -162,7 +162,7 @@ booking_seats booking_id FK, seat_id FK **UNIQUE**, event_id
 4. ถ้าได้คืนไม่ครบ ➝ ROLLBACK ➝ 409 `{ unavailableSeatIds }`
 5. COMMIT ➝ `NOTIFY seat_changes` ➝ คืน `{ holdId, expiresAt }` (now + 10 นาที)
 
-**ยืนยันการจอง** — `POST /bookings { holdId, name, email, phone }` + header `Idempotency-Key`
+**ยืนยันการจอง** — `POST /bookings { holdId, customerName, email, phone, paymentMethod }` (idempotent ด้วย `hold_id`)
 ใน transaction:
 0. ถ้ามี booking ที่ `hold_id` นี้อยู่แล้ว ➝ คืน booking เดิม (200) — กันกดซ้ำ/retry
 1. lock holds ของ `hold_id` (`SELECT ... FOR UPDATE`) ต้องครบและ `expires_at > now()` ไม่งั้น 410 Gone
@@ -283,10 +283,10 @@ Error format เดียว: `{ error: { code, message, details? } }`
 | ศ. 11 | design ➝ plan ➝ โครง monorepo + compose + CI เปล่า |
 | ส. 12 | api: schema, seed, holds, bookings, concurrency test |
 | อา. 13 | web: flow ครบ mobile-first |
-| จ. 14 | SSE realtime, QR, reset, e2e ➝ **deploy Railway** |
+| จ. 14 | SSE realtime, checkout + **payment จำลอง**, QR, reset, e2e ➝ **deploy Railway** |
 | อ. 15 | **code freeze 12:00** ➝ ซ้อม demo + Q&A ➝ 19:00 demo |
 
-ถ้าล่าช้า ตัดตามลำดับนี้: realtime SSE (เหลือ polling) ➝ e2e ➝ QR. ห้ามตัด X1, X2, deploy
+ถ้าล่าช้า ตัดตามลำดับนี้: realtime SSE (เหลือ polling) ➝ e2e ➝ หน้า payment เหลือแค่ PromptPay ➝ QR. ห้ามตัด X1, X2, deploy
 
 ## 18. Decided vs left to builder
 
