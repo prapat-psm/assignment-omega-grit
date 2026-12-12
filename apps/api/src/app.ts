@@ -5,6 +5,7 @@ import type { DrizzleDb } from './db/client';
 import { errorHandler, notFoundHandler } from './lib/errors';
 import { eventRoutes } from './routes/events';
 import { healthRoutes } from './routes/health';
+import { holdRoutes } from './routes/holds';
 
 /** Realtime seat updates. Task 6 implements it with LISTEN/NOTIFY; until then pass a no-op. */
 export interface Notifier {
@@ -24,6 +25,7 @@ export function createApp(deps: AppDeps) {
   const app = new Hono();
   app.route('/', healthRoutes(deps.db));
   app.route('/', eventRoutes(deps.db));
+  app.route('/', holdRoutes(deps.db, deps.notifier));
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
   return app;
