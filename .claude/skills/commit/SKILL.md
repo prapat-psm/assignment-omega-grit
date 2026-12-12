@@ -15,8 +15,11 @@ Full rules: `docs/conventions/commits.md` (read it if unsure).
    - Never mix `cosmetic` with logic changes; split with `git add -p`.
 4. Commit groups in dependency order: shared ➝ helper/db ➝ service ➝ api-route ➝ hook ➝ component ➝ page ➝ e2e.
 5. Message: `<type>(<scope>): <imperative lowercase summary ≤72 chars>`. Body only if the "why" is not obvious.
-6. After each commit, the tree must still pass `pnpm lint && pnpm typecheck && pnpm test` (run at least once at the end; if a middle commit cannot pass alone, merge it with its neighbour instead of leaving a broken commit).
-7. Show the user `git log --oneline <base>..HEAD` and explain in short Thai why it is split that way.
+6. **Pre-flight before the commits** (keeps the AI coach from finding what we could find ourselves):
+   - Self review the diff (`git diff`): run the `code-review` skill/command if available, otherwise check correctness, edge cases from the plan's Review Focus, tests for every new branch, layer boundaries, input validation, PII. Fix 🔴/🟡-level findings first.
+   - `pnpm verify` (= lint + typecheck + test:coverage). Coverage thresholds fail the run when function coverage drops; note the functions % for the PR.
+7. After each commit, the tree must still pass `pnpm lint && pnpm typecheck && pnpm test` (run at least once at the end; if a middle commit cannot pass alone, merge it with its neighbour instead of leaving a broken commit).
+8. Show the user `git log --oneline <base>..HEAD` and explain in short Thai why it is split that way.
 
 ## Do not
 
