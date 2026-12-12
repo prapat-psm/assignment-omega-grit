@@ -14,7 +14,6 @@
 | `cosmetic` | หน้าตา/ข้อความเท่านั้น logic ไม่เปลี่ยน |
 | `fix` | แก้ bug ที่ยังไม่ขึ้น production |
 | `hotfix` | แก้ของที่ deploy แล้วพัง (merge ได้เร็ว แต่ CI ต้องเขียว) |
-| `modifier` | ปรับ/refactor ของเดิม |
 
 งานที่ไม่ใช่ product (docs, CI, tooling) ใช้ `chore:` / `docs:` / `ci:` ได้
 
