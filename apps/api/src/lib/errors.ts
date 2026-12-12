@@ -1,7 +1,7 @@
 import type { ErrorCode } from '@omega/shared';
 import type { Context, ErrorHandler, NotFoundHandler } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import { ZodError } from 'zod';
+import { ZodError, type ZodType } from 'zod';
 
 export type ApiErrorStatus = 400 | 401 | 404 | 409 | 410;
 
@@ -16,6 +16,18 @@ export class ApiError extends Error {
     super(message);
     this.name = 'ApiError';
   }
+}
+
+/**
+ * Validate client input. A bad value is the client's fault, so it becomes ApiError 400 here;
+ * a ZodError thrown anywhere else is a server bug and errorHandler treats it as 500.
+ */
+export function parseInput<T>(schema: ZodType<T>, value: unknown): T {
+  const parsed = schema.safeParse(value);
+  if (!parsed.success) {
+    throw new ApiError(400, 'VALIDATION', 'Invalid input', parsed.error.issues);
+  }
+  return parsed.data;
 }
 
 /** The only error shape the API sends: `{ error: { code, message, details? } }`. */

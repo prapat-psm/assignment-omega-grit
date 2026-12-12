@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { ApiError, errorHandler, notFoundHandler } from '../src/lib/errors';
+import { ApiError, errorHandler, notFoundHandler, parseInput } from '../src/lib/errors';
 
 function appThatThrows(err: unknown) {
   const app = new Hono();
@@ -53,6 +53,26 @@ describe('errorHandler', () => {
     });
     expect(text).not.toMatch(/SELECT|password|stack|at /);
     expect(log).toHaveBeenCalledWith(expect.any(String), secret);
+  });
+});
+
+describe('parseInput', () => {
+  it('returns the parsed value when the input is valid', () => {
+    expect(parseInput(z.number(), 3)).toBe(3);
+  });
+
+  it('throws ApiError 400 VALIDATION with the issues when the input is invalid', () => {
+    let caught: unknown;
+    try {
+      parseInput(z.object({ n: z.number() }), { n: 'x' });
+    } catch (err) {
+      caught = err;
+    }
+    expect(caught).toBeInstanceOf(ApiError);
+    const apiErr = caught as ApiError;
+    expect(apiErr.status).toBe(400);
+    expect(apiErr.code).toBe('VALIDATION');
+    expect((apiErr.details as { path: unknown[] }[])[0]?.path).toEqual(['n']);
   });
 });
 
