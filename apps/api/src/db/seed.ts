@@ -120,8 +120,25 @@ export async function seed(db: DrizzleDb): Promise<void> {
   });
 }
 
+/**
+ * The db:seed CLI wipes every table. Refuse on production unless explicitly allowed,
+ * so a wrong DATABASE_URL can't delete real bookings. `seed()` itself has no guard:
+ * tests and the admin demo reset (Task 6) call it on purpose.
+ */
+export function assertSeedAllowed(env: Record<string, string | undefined>): void {
+  if (env.NODE_ENV === 'production' && env.ALLOW_SEED !== 'true') {
+    throw new Error('Refusing to truncate a production database. Set ALLOW_SEED=true to override.');
+  }
+}
+
 /* CLI: pnpm --filter @omega/api db:seed */
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  try {
+    assertSeedAllowed(process.env);
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
   const { loadDbEnv } = await import('../env');
   const { createDb } = await import('./client');
   const { DATABASE_URL } = loadDbEnv();
