@@ -1,0 +1,22 @@
+name: Branch policy
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, reopened, synchronize, edited]
+
+permissions: {}
+
+jobs:
+  only-develop-to-main:
+    runs-on: ubuntu-latest
+    steps:
+      - name: main (Production) accepts PRs from develop (UAT) only
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [ "$HEAD_REF" != "develop" ]; then
+            echo "::error::PR into main must come from develop. Open this PR against develop first (docs/conventions/branching.md)."
+            exit 1
+          fi
+          echo "OK: develop -> main"
