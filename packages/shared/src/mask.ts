@@ -1,11 +1,11 @@
 /**
  * `somchai@example.com` ➝ `so***@example.com`.
- * Short local parts show 1 char only, so at least one char is always hidden (`ab@x.com` ➝ `a***@x.com`).
+ * Always hides at least one char of the local part: `ab@x.com` ➝ `a***@x.com`, `a@x.io` ➝ `***@x.io`.
  */
 export function maskEmail(email: string): string {
   const at = email.lastIndexOf('@');
   if (at < 1) return '***';
-  const visible = at <= 2 ? 1 : 2;
+  const visible = at === 1 ? 0 : at <= 2 ? 1 : 2;
   return `${email.slice(0, visible)}***${email.slice(at)}`;
 }
 
