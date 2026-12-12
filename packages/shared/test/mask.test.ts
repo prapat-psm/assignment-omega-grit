@@ -6,8 +6,8 @@ describe('maskEmail', () => {
     expect(maskEmail('somchai@example.com')).toBe('so***@example.com');
   });
 
-  it('keeps 1 char when the local part is 1 char', () => {
-    expect(maskEmail('a@x.io')).toBe('a***@x.io');
+  it('hides the whole local part when it is 1 char', () => {
+    expect(maskEmail('a@x.io')).toBe('***@x.io');
   });
 
   it('always hides at least one char of a short local part', () => {
