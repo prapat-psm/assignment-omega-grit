@@ -91,7 +91,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 1:** Init workspace (`pnpm init`, workspace globs `apps/*`, `packages/*`), root `"packageManager": "pnpm@<version>"` (CI reads it), root scripts: `lint`, `typecheck` (`pnpm -r typecheck`), `test` (`pnpm -r test`), `test:coverage` (`pnpm -r test:coverage`, each package: `vitest run --coverage`), `e2e` (`pnpm --filter @omega/web e2e`, added in Task 10), `format`. `docker-compose.yml` with `postgres:16-alpine`, user/pass/db `booking`, port 5432, volume `pgdata`, healthcheck `pg_isready`. Add a second database `booking_test` via an init SQL mount.
 - [ ] **Step 2: Write failing tests** in `packages/shared/test/`:
   - `formatSatang(650000) === "฿6,500"`, `formatSatang(650050) === "฿6,500.50"`, `formatSatang(0) === "฿0"`
-  - `maskEmail("somchai@example.com") === "so***@example.com"`, `maskEmail("a@x.io") === "a***@x.io"`
+  - `maskEmail("somchai@example.com") === "so***@example.com"`, `maskEmail("a@x.io") === "***@x.io"` (never show the whole local part)
   - `maskPhone("0812345678") === "08*****678"`
   - `generateBookingCode()` matches `/^OMG-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{6}$/`; 1,000 calls produce > 990 unique values
   - `CreateHoldRequest.safeParse` rejects 0 seats, 7 seats, duplicate seatIds, non-uuid; accepts 1–6 unique uuids
