@@ -70,11 +70,19 @@ export async function seed(db: DrizzleDb): Promise<void> {
         )
         .returning({ id: zones.id, name: zones.name, priceSatang: zones.priceSatang });
 
-      const seatValues = ZONES.flatMap((z, zi) =>
+      // Match by name: SQL doesn't promise RETURNING rows come back in insert order.
+      const zoneIdByName = new Map(zoneRows.map((z) => [z.name, z.id]));
+      const zoneId = (name: string) => {
+        const found = zoneIdByName.get(name);
+        if (!found) throw new Error(`zone ${name} was not inserted`);
+        return found;
+      };
+
+      const seatValues = ZONES.flatMap((z) =>
         [...z.rows].flatMap((rowLabel) =>
           Array.from({ length: z.perRow }, (_, i) => ({
             eventId: event.id,
-            zoneId: zoneRows[zi]!.id,
+            zoneId: zoneId(z.name),
             rowLabel,
             number: i + 1,
           })),
