@@ -20,8 +20,19 @@ import {
  * - composite FKs on event_id -> a hold/booking can't mix seats or bookings of another event
  */
 
+/**
+ * DDL (CHECK) can't take bind parameters, so the allowed values are inlined with sql.raw.
+ * That is only safe for our own constants: refuse anything that isn't a plain identifier.
+ */
+export function assertSqlIdentifiers(values: readonly string[]): void {
+  for (const v of values) {
+    if (!/^[a-z_]+$/.test(v)) throw new Error(`unsafe value for a SQL CHECK: ${v}`);
+  }
+}
+
 /** Non-empty tuple type Drizzle's text enum needs; values come from @omega/shared. */
 const PAYMENT_METHODS = PaymentMethod.options as [PaymentMethod, ...PaymentMethod[]];
+assertSqlIdentifiers(PAYMENT_METHODS);
 
 const id = () =>
   uuid('id')

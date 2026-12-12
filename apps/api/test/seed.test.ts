@@ -274,3 +274,11 @@ describe('shared contract', () => {
     expect(bookings.paymentMethod.enumValues).toEqual(PaymentMethod.options);
   });
 });
+
+describe('payment method CHECK source', () => {
+  it('only allows plain identifiers, so building the CHECK with sql.raw is safe', async () => {
+    const { assertSqlIdentifiers } = await import('../src/db/schema');
+    expect(() => assertSqlIdentifiers(['promptpay', 'mobile_banking'])).not.toThrow();
+    expect(() => assertSqlIdentifiers(["cash') or (1=1"])).toThrow(/unsafe/);
+  });
+});
