@@ -17,9 +17,10 @@ export default defineConfig({
       include: [
         'src/components/**/*.tsx',
         'src/lib/**/*.ts',
+        'src/hooks/**/*.ts',
         'src/app/**/{error,global-error,not-found,loading}.tsx',
       ],
-      reporter: ['text', 'json-summary'],
+      reporter: ['text', 'json-summary', ['lcov', { projectRoot: '../..' }]],
       thresholds: { functions: 80 },
     },
   },
