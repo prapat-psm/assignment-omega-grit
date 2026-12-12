@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm';
 import { createDb, type DrizzleDb } from '../src/db/client';
 import { runMigrations } from '../src/db/migrate';
-import { events, seats, zones } from '../src/db/schema';
+import { bookingSeats, events, seats, zones } from '../src/db/schema';
 import { seed } from '../src/db/seed';
 
 let testDb: ReturnType<typeof createDb> | undefined;
@@ -51,6 +51,23 @@ export async function firstEvent(db: DrizzleDb) {
     .orderBy(asc(seats.rowLabel), asc(seats.number));
   return { event, zones: eventZones, seats: eventSeats };
 }
+
+/** VIP (first zone) of the first event, split into free and seed-booked seats, plus one GOLD seat. */
+export async function vipSeats(db: DrizzleDb) {
+  const { event, zones: eventZones, seats: eventSeats } = await firstEvent(db);
+  const vip = eventZones[0]!;
+  const booked = new Set((await db.select().from(bookingSeats)).map((r) => r.seatId));
+  const inVip = eventSeats.filter((s) => s.zoneId === vip.id);
+  return {
+    event,
+    vip,
+    goldSeat: eventSeats.find((s) => s.zoneId === eventZones[1]!.id)!,
+    free: inVip.filter((s) => !booked.has(s.id)),
+    booked: inVip.filter((s) => booked.has(s.id)),
+  };
+}
+
+export const minutesAgo = (n: number) => new Date(Date.now() - n * 60_000);
 
 export async function closeTestDb(): Promise<void> {
   await testDb?.sql.end();
