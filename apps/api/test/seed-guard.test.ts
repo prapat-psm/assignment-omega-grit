@@ -34,3 +34,16 @@ describe('db:seed guard (fail-closed)', () => {
     ).not.toThrow();
   });
 });
+
+describe('db:seed CLI', () => {
+  it('reports the missing DATABASE_URL before the truncate guard', async () => {
+    const { spawnSync } = await import('node:child_process');
+    const { fileURLToPath } = await import('node:url');
+    const script = fileURLToPath(new URL('../src/db/seed.ts', import.meta.url));
+    const env = { PATH: process.env.PATH ?? '' };
+    const run = spawnSync(process.execPath, ['--import', 'tsx', script], { env, encoding: 'utf8' });
+
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('Invalid or missing env: DATABASE_URL');
+  }, 20_000);
+});
