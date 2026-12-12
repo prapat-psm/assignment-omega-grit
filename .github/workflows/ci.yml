@@ -90,6 +90,28 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  sonar:
+    name: SonarQube Cloud
+    needs: [detect, quality]
+    if: needs.detect.outputs.app == 'true'
+    runs-on: ubuntu-latest
+    env:
+      # Empty until the SONAR_TOKEN secret is set (and on fork PRs): the scan is skipped, not failed.
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # full history for blame and new-code detection
+      - uses: actions/download-artifact@v7
+        if: env.SONAR_TOKEN != ''
+        with:
+          name: coverage
+      - uses: SonarSource/sonarqube-scan-action@v8.5.1
+        if: env.SONAR_TOKEN != ''
+      - name: Skipped
+        if: env.SONAR_TOKEN == ''
+        run: echo "::notice::SONAR_TOKEN is not set, SonarQube Cloud scan skipped."
+
   e2e:
     name: e2e (Playwright, mobile)
     needs: [detect, quality]
