@@ -121,8 +121,8 @@ Design system (use exactly):
 - Accessibility: WCAG AA contrast, visible 2px pink focus ring, every seat has a readable label.
 - Fictional content only: no real artists, venues may be real Bangkok venues.
 
-Product flow (5 screens): Event list → Event detail (zone map + ticket quantity) → Seat map → Checkout (10-minute hold countdown + contact form) → Booking success (e-ticket with QR).
-No login, no payment step. Keep it clean, high-contrast and fast to scan; avoid clutter and stock-photo backgrounds behind text.
+Product flow (6 screens): Event list → Event detail (zone map + ticket quantity) → Seat map → Checkout (10-minute hold countdown + contact form) → Mock payment (final seat confirmation) → Booking success (e-ticket with QR).
+No login. Payment is a clearly labeled SIMULATION: never look like it charges real money. Keep it clean, high-contrast and fast to scan; avoid clutter and stock-photo backgrounds behind text.
 ```
 
 ### Prompt 1: Event list (`/`)
@@ -186,8 +186,26 @@ Screen 4 — Checkout.
 - Form "ข้อมูลผู้จอง": ชื่อ-นามสกุล, อีเมล, เบอร์โทรศัพท์ (numeric keypad, placeholder "0812345678").
   Labels above inputs, helper/error text below. Show an error example: "เบอร์โทรต้องขึ้นต้นด้วย 0 และมี 9–10 หลัก".
 - Small link "← เปลี่ยนที่นั่ง" (releases the hold).
-- Sticky bottom bar: total + primary button "ยืนยันการจอง" (with glow). Loading variant "กำลังยืนยัน…".
+- Sticky bottom bar: total + primary button "ถัดไป: ชำระเงิน" (with glow).
 - Expired state: full-width modal/sheet "หมดเวลาจองที่นั่ง" with explanation and button "เลือกที่นั่งใหม่".
+```
+
+### Prompt 4b: Mock payment = ยืนยันที่นั่ง (`/checkout/[holdId]/payment`)
+
+```
+Screen 4b — Mock payment (final seat confirmation). This is a SIMULATION for a demo.
+- Top: a full-width info banner in amber tint: "โหมดจำลอง · ไม่มีการตัดเงินจริง".
+- Compact countdown pill in the top bar "⏱ 07:15" (same states as Screen 4: amber < 60s, red at 0).
+- Summary card: event, date, zone chip + seats "E5, E6", contact recap "สมชาย ใจดี · so***@example.com · 08*****678" with "แก้ไข" link.
+- Section "เลือกวิธีชำระเงิน": three large radio cards, one selected at a time, selected = 2px primary border + check:
+  1) PromptPay — logo-like icon, shows a sample QR inside the card when selected with caption "QR ตัวอย่าง (จำลอง)".
+  2) บัตรเครดิต/เดบิต — when selected shows disabled fields prefilled "4242 4242 4242 4242", "12/28", "•••".
+  3) Mobile Banking — when selected shows a row of 4 generic bank circles (no real bank logos).
+- Price breakdown: "฿4,500 × 2", "ค่าธรรมเนียม ฿0", total bold "฿9,000".
+- Sticky bottom bar: primary button "ชำระเงิน ฿9,000 (จำลอง)", disabled until a method is selected.
+- Processing state: overlay with spinner and "กำลังชำระเงิน…" (1.5 s), then go to success.
+- Expired state: same "หมดเวลาจองที่นั่ง" sheet as Screen 4.
+Do not use real payment brand logos (Visa, Mastercard, bank logos); use neutral icons.
 ```
 
 ### Prompt 5: Booking success / e-ticket (`/bookings/[code]`)
@@ -199,7 +217,7 @@ Screen 5 — Booking success and e-ticket.
   a perforated divider (dashed line with half-circle notches on both sides);
   bottom part with a large white QR code (on white rounded square for scannability),
   booking code "OMG-7K2Q9X" in large monospace with a copy icon,
-  zone chip + seats "E5, E6", name, masked phone "08*****678", total "฿9,000".
+  zone chip + seats "E5, E6", name, masked phone "08*****678", total "฿9,000", "ชำระผ่าน PromptPay (จำลอง)".
 - Buttons: secondary "บันทึกรูปบัตร", primary "กลับหน้าแรก".
 - Note text: "แสดง QR นี้พร้อมบัตรประชาชนที่หน้างาน".
 ```
@@ -211,7 +229,8 @@ Create a component sheet on one canvas using the same design system:
 Buttons (primary / secondary / ghost / disabled / loading), Inputs (default / focus / error / disabled),
 Seat (available per zone color / selected / held / booked, plus focus state), Zone chip (VIP / GOLD / SILVER),
 Quantity stepper, Countdown card (normal / warning / expired), Toast (info / danger / success),
-Event card (default / sold out / skeleton), Sticky bottom bar (enabled / disabled), Live indicator pill.
+Event card (default / sold out / skeleton), Sticky bottom bar (enabled / disabled), Live indicator pill,
+Payment method radio card (default / selected, for PromptPay / card / mobile banking), Mock mode banner.
 Label each variant.
 ```
 
