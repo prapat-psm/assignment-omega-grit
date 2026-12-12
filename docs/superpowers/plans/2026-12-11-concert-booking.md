@@ -21,7 +21,8 @@
 - Seed uses fictional artist names only.
 - Env validated with Zod at process start (crash with the missing var name). api: `DATABASE_URL`, `PORT` (default 4000), `ADMIN_TOKEN`. web: `API_URL` (needed at build time too).
 - Every extra (SSE, QR, e2e) must degrade safely: SSE failure ➝ polling every 5 s.
-- Commit after every task; messages in Conventional Commits.
+- Commits split by layer, types `feature|cosmetic|fix|hotfix|modifier|test|docs|chore|ci`: see `docs/conventions/commits.md` (skill `.claude/skills/commit`). Each task ends with a PR per `docs/conventions/pull-requests.md` (skill `.claude/skills/pr`); CI + AI coach review run on it.
+- Every `vitest.config.ts` sets `coverage: { provider: 'v8', include: ['src/**'], reporter: ['text', 'json-summary', 'html'], thresholds: { functions: 80 } }` (web: `functions: 60`, exclude `src/app/**`, covered by e2e). Add `@vitest/coverage-v8`.
 
 ## Review Focus
 
@@ -77,7 +78,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 ### Task 1: Monorepo scaffold + shared package
 
 **Files:**
-- Create: root `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc`, `.gitignore`, `.env.example`, `docker-compose.yml` (postgres only for now), `.github/workflows/ci.yml`
+- Create: root `package.json`, `pnpm-workspace.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `.prettierrc`, `.gitignore`, `.env.example`, `docker-compose.yml` (postgres only for now). `.github/workflows/ci.yml` already exists (it skips until `pnpm-lock.yaml` exists)
 - Create: `packages/shared/src/*`, `packages/shared/test/*.test.ts`, `packages/shared/package.json` (name `@omega/shared`, `exports` → `src/index.ts`, consumed as TS source)
 
 **Interfaces — Produces (`@omega/shared`):**
@@ -87,7 +88,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - `generateBookingCode(): string` → `OMG-` + 6 chars from `ABCDEFGHJKMNPQRSTUVWXYZ23456789`
 - Zod schemas + inferred types: `SeatStatus` (`'available'|'held'|'booked'`), `EventSummary {id, slug, title, artist, venue, startsAt, posterUrl, minPriceSatang}`, `ZoneWithAvailability {id, name, priceSatang, color, sortOrder, totalSeats, availableSeats}`, `EventDetail = EventSummary & {description, zones}`, `Seat {id, rowLabel, number, status}`, `CreateHoldRequest {eventId, zoneId, seatIds}` (uuid[], 1..6, unique), `Hold {holdId, eventId, zoneId, seats: {id,rowLabel,number}[], zone: {name, priceSatang}, totalSatang, expiresAt, serverNow}`, `PaymentMethod` (`'promptpay'|'card'|'mobile_banking'`), `CreateBookingRequest {holdId, customerName (1..100 chars, trimmed), email, phone (/^0\d{8,9}$/), paymentMethod}`, `ContactInfo = Omit<CreateBookingRequest,'holdId'|'paymentMethod'>`, `Booking {code, event: EventSummary, zone: {name}, seats: {rowLabel, number}[], customerName, emailMasked, phoneMasked, totalSatang, paymentMethod, createdAt}`, `SeatChangeEvent {eventId, seatIds, status}`, `ApiErrorBody`
 
-- [ ] **Step 1:** Init workspace (`pnpm init`, workspace globs `apps/*`, `packages/*`), root scripts: `lint`, `typecheck` (`pnpm -r typecheck`), `test` (`pnpm -r test`), `format`. `docker-compose.yml` with `postgres:16-alpine`, user/pass/db `booking`, port 5432, volume `pgdata`, healthcheck `pg_isready`. Add a second database `booking_test` via an init SQL mount.
+- [ ] **Step 1:** Init workspace (`pnpm init`, workspace globs `apps/*`, `packages/*`), root `"packageManager": "pnpm@<version>"` (CI reads it), root scripts: `lint`, `typecheck` (`pnpm -r typecheck`), `test` (`pnpm -r test`), `test:coverage` (`pnpm -r test:coverage`, each package: `vitest run --coverage`), `e2e` (`pnpm --filter @omega/web e2e`, added in Task 10), `format`. `docker-compose.yml` with `postgres:16-alpine`, user/pass/db `booking`, port 5432, volume `pgdata`, healthcheck `pg_isready`. Add a second database `booking_test` via an init SQL mount.
 - [ ] **Step 2: Write failing tests** in `packages/shared/test/`:
   - `formatSatang(650000) === "฿6,500"`, `formatSatang(650050) === "฿6,500.50"`, `formatSatang(0) === "฿0"`
   - `maskEmail("somchai@example.com") === "so***@example.com"`, `maskEmail("a@x.io") === "a***@x.io"`
@@ -98,8 +99,8 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 3:** Run `pnpm --filter @omega/shared test` → FAIL (modules missing).
 - [ ] **Step 4:** Implement the modules listed in Interfaces. `generateBookingCode` uses `crypto.getRandomValues`.
 - [ ] **Step 5:** Run tests → PASS. Run `pnpm lint && pnpm typecheck` → clean.
-- [ ] **Step 6:** CI workflow: on push/PR; job `test` with `services.postgres` (16, db `booking_test`), steps: checkout, pnpm setup, Node 24, `pnpm install --frozen-lockfile`, `pnpm lint`, `pnpm typecheck`, `pnpm test` with `DATABASE_URL_TEST` env. (e2e job added in Task 10.)
-- [ ] **Step 7:** Commit `chore: scaffold monorepo and shared package`.
+- [ ] **Step 6:** Run `pnpm test:coverage` locally → passes the functions threshold. Push; CI job `quality` (lint, typecheck, test:coverage with postgres `booking_test`) turns on by itself and must be green.
+- [ ] **Step 7:** Commit (split by layer) `chore(config): scaffold monorepo` + `feature(shared): constants, formatters and schemas`.
 
 ### Task 2: API database schema, migrations, seed, test harness
 
@@ -119,7 +120,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Implement schema, generate migration with drizzle-kit, implement `createDb`, `seed`, helpers.
 - [ ] **Step 4:** Run (`docker compose up -d postgres` first) → PASS.
-- [ ] **Step 5:** Commit `feat(api): database schema, migrations and seed`.
+- [ ] **Step 5:** Commit (split by layer) `feature(db): schema, migrations and seed`.
 
 ### Task 3: API read endpoints, errors, health
 
@@ -134,7 +135,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
   - Routes: `GET /health` → `{ok:true}`; `GET /events` → `EventSummary[]` ordered by `starts_at`; `GET /events/:slug` → `EventDetail` (zones by `sort_order` with `availableSeats`); `GET /events/:slug/zones/:zoneId/seats` → `Seat[]` (404 if zone not in that event).
 - [ ] **Step 1: Write failing tests** with `app.request()`: list returns 3 events with `minPriceSatang === 250000`; detail VIP `totalSeats === 40` and `availableSeats` equals 40 minus seeded booked; seats endpoint returns 40 items with statuses only from `SeatStatus`; unknown slug → 404 body `{error:{code:'NOT_FOUND'}}`; zone from another event → 404.
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** Run → PASS.
-- [ ] **Step 5:** Commit `feat(api): event and seat read endpoints`.
+- [ ] **Step 5:** Commit (split by layer) `feature(api-route): event and seat read endpoints`.
 
 ### Task 4: Holds + concurrency proof
 
@@ -166,7 +167,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
   ```
   Pool size for this test: `max: 20` so requests truly overlap in Postgres.
 - [ ] **Step 3:** Run → FAIL. **Step 4:** Implement. **Step 5:** Run both → PASS (run concurrency test 3× to check it is not flaky).
-- [ ] **Step 6:** Commit `feat(api): seat holds with concurrency guarantee`.
+- [ ] **Step 6:** Commit (split by layer) `feature(service): seat holds with concurrency guarantee` + `feature(api-route): holds endpoints`.
 
 ### Task 5: Bookings
 
@@ -187,7 +188,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
   - unknown holdId → 410 `HOLD_EXPIRED`
   - `GET /bookings/:code` → `emailMasked === "so***@example.com"`, `phoneMasked === "08*****678"`, no raw email/phone fields in JSON
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat(api): booking confirmation with idempotency`.
+- [ ] **Step 5:** Commit (split by layer) `feature(service): idempotent booking` + `feature(api-route): bookings endpoint`.
 
 ### Task 6: Realtime, admin reset, API container
 
@@ -204,7 +205,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 1: Write failing tests:** reset without token → 401; with token → 200 and a previously created booking is gone; stream test: open stream for event, create a hold, receive a `seat` event with those seatIds and `status:'held'` within 2 s.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
 - [ ] **Step 5:** Dockerfile: multi-stage `node:24-alpine`, `pnpm deploy --filter @omega/api --prod`, `CMD node dist/index.js` (build with `tsup`), `HEALTHCHECK` on `/health`. `docker compose up api` → `curl localhost:4000/events` returns 3 events.
-- [ ] **Step 6:** Commit `feat(api): realtime seat stream, demo reset and container`.
+- [ ] **Step 6:** Commit (split by layer) `feature(api-route): realtime seat stream and demo reset` + `chore(config): api Dockerfile`.
 
 ### Task 7: Web scaffold, event list, event detail (zone map + qty)
 
@@ -223,7 +224,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 1: Write failing component tests:** ZoneMap renders 3 zones with `฿6,500`; sold-out zone button `disabled`; clicking a zone calls `onSelect(id)`. QtyPicker cannot go below 1 or above `max`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement components + pages (mobile-first: single column at 375 px, cards full width). **Step 4:** PASS.
 - [ ] **Step 5:** Manual check: `pnpm --filter @omega/web dev` with api running; at 375 px width list ➝ detail works.
-- [ ] **Step 6:** Commit `feat(web): event list and zone selection`.
+- [ ] **Step 6:** Commit (split by layer) `feature(component): event card, zone map, qty picker` + `feature(page): event list and detail`.
 
 ### Task 8: Seat map + hold + realtime hook
 
@@ -238,7 +239,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 1: Write failing tests:** with qty 2, clicking 3 available seats leaves 2 selected; booked seat click does nothing; legend shows ว่าง/จองแล้ว/กำลังถูกจอง/ที่เลือก. `useSeatStream`: mocked `EventSource` emitting `error` triggers `refetch` after 5 s (fake timers).
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
 - [ ] **Step 5:** Manual: two browser windows, hold in one, other updates within ~1 s.
-- [ ] **Step 6:** Commit `feat(web): interactive seat map with realtime status`.
+- [ ] **Step 6:** Commit (split by layer) `feature(hook): seat stream` + `feature(component): seat map` + `feature(page): seat selection`.
 
 ### Task 9: Checkout countdown, mock payment, confirmation e-ticket
 
@@ -255,13 +256,13 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
   - Booking page: success header, event, zone, seats, masked contact, total, payment method label (`PromptPay (จำลอง)`), `<MockBanner>`, QR, booking code large.
 - [ ] **Step 1: Write failing tests:** Countdown with `serverNow` 2 min ahead of client still shows `10:00` at mount (skew handled); after advancing fake timers 600 s calls `onExpire` exactly once. Checkout form shows Thai error for phone `"123"` and does not navigate. Payment page: pay button disabled until a method is chosen; clicking it sends `POST /bookings` body containing `paymentMethod: 'promptpay'` once even on double click; with no stored contact it redirects to `/checkout/{holdId}`.
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
-- [ ] **Step 5:** Commit `feat(web): checkout, mock payment and QR e-ticket`.
+- [ ] **Step 5:** Commit (split by layer) `feature(component): countdown, payment, e-ticket` + `feature(page): checkout, payment, booking`.
 
 ### Task 10: Web container, e2e on mobile, full CI
 
 **Files:**
 - Create: `apps/web/Dockerfile`, `apps/web/playwright.config.ts`, `apps/web/e2e/booking.spec.ts`
-- Modify: `docker-compose.yml` (add `web`, `API_URL=http://api:4000` as build arg + env), `.github/workflows/ci.yml` (add `e2e` job)
+- Modify: `docker-compose.yml` (add `web`, `API_URL=http://api:4000` as build arg + env), `apps/web/package.json` (`"e2e": "playwright test --trace off"`). CI `e2e` job already exists and turns on when `apps/web/playwright.config.ts` exists.
 
 **Interfaces:**
 - Consumes: all routes.
@@ -269,8 +270,8 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 - [ ] **Step 1: Write e2e** `booking.spec.ts`: open `/`, open first event, pick GOLD, qty 2, select 2 available seats, confirm, fill form (`ทดสอบ ระบบ`, `test@example.com`, `0812345678`), next, choose PromptPay, pay (mock), expect URL `/bookings/OMG-…`, QR canvas visible, text `08*****678`. Second test: two browser contexts; context A holds seat X; context B sees seat X as not selectable within 3 s.
 - [ ] **Step 2:** Dockerfile: multi-stage, `ARG API_URL`, `next build` standalone, `CMD node apps/web/server.js`.
 - [ ] **Step 3:** `docker compose up --build` (postgres, api, web) then `pnpm --filter @omega/web exec playwright test --trace off` → PASS.
-- [ ] **Step 4:** CI `e2e` job: `docker compose up -d --build --wait`, run Playwright, upload report on failure.
-- [ ] **Step 5:** Commit `test(web): mobile e2e and CI pipeline`.
+- [ ] **Step 4:** Push; check CI `e2e` job (compose up --wait, Playwright chromium, report artifact on failure) is green.
+- [ ] **Step 5:** Commit (split by layer) `chore(config): web Dockerfile and compose` + `test(e2e): mobile booking flow`.
 
 ### Task 11: README + Railway deploy
 
