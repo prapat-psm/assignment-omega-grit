@@ -238,6 +238,21 @@ describe('constraints', () => {
     expect(code).toBe('23503');
   });
 
+  it('seats zone must match the seat event', async () => {
+    const { event, zones: z } = await firstEvent(db);
+    const [otherEvent] = await db
+      .select()
+      .from(events)
+      .where(rawSql`${events.id} <> ${event.id}`)
+      .limit(1);
+    const code = await pgErrorCode(
+      db
+        .insert(seats)
+        .values({ eventId: otherEvent!.id, zoneId: z[0]!.id, rowLabel: 'Z', number: 1 }),
+    );
+    expect(code).toBe('23503');
+  });
+
   it('seats unique per zone, row and number', async () => {
     const { seats: s } = await firstEvent(db);
     const seat = s[0]!;
