@@ -1,6 +1,6 @@
 # Pull request convention
 
-งานระดับ feature ทุกชิ้นต้องเข้า branch หลัก (default branch) ผ่าน PR เท่านั้น และต้องผ่าน CI + อ่าน AI coach review ก่อน merge
+งานระดับ feature ทุกชิ้นต้องเข้า `develop` (UAT) ผ่าน PR เท่านั้น และต้องผ่าน CI + อ่าน AI coach review ก่อน merge. `main` (Production) รับ PR จาก `develop` เท่านั้น ดู `docs/conventions/branching.md`
 
 ## Title
 
@@ -33,5 +33,7 @@
 
 - PR ละ 1 เป้าหมาย; ถ้า diff > ~400 บรรทัด (ไม่นับ lockfile/snapshot) ให้แตก PR
 - commit ข้างในตาม `docs/conventions/commits.md`
-- Merge แบบ **Rebase and merge** เพื่อเก็บ commit แยกชั้นไว้ (squash จะรวมทุกชั้นเป็นก้อนเดียว ทำให้ revert ทีละชั้นไม่ได้)
+- Merge เข้า `develop` แบบ **Rebase and merge** เพื่อเก็บ commit แยกชั้นไว้ (squash จะรวมทุกชั้นเป็นก้อนเดียว ทำให้ revert ทีละชั้นไม่ได้)
+- Release `develop ➝ main` ใช้ **Create a merge commit**
+- ไม่ใส่ข้อความ AI co-author / "Generated with Claude Code" ใน PR
 - AI coach comment ไม่ใช่คำสั่ง: ตอบหรือแก้ทุกข้อที่เป็น 🔴 ก่อน merge

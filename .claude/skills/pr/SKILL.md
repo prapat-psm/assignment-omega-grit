@@ -9,7 +9,7 @@ Full rules: `docs/conventions/pull-requests.md`. Template: `.github/pull_request
 
 ## Steps
 
-1. Check commits follow the commit skill (`git log --oneline origin/HEAD..HEAD`). If a commit mixes layers, fix it first.
+1. Check commits follow the commit skill (`git log --oneline origin/develop..HEAD`). If a commit mixes layers, fix it first.
 2. Run and keep the real output:
    ```bash
    pnpm lint && pnpm typecheck && pnpm test:coverage
@@ -22,4 +22,4 @@ Full rules: `docs/conventions/pull-requests.md`. Template: `.github/pull_request
    - ทำไม: the problem, link the plan task (`docs/superpowers/plans/...#task-n`).
    - ทำงานยังไง: numbered flow, one line per commit or key file.
    - ผลเทส: tick boxes, functions coverage %, paste short output.
-5. Push the branch and open the PR against the default branch. Remind the user the AI coach will comment; reply or fix every 🔴 before merging with **Rebase and merge**.
+5. Push the branch and open the PR against `develop` (never `main`; only a `release:` PR from `develop` goes to `main`). No AI co-author or "Generated with Claude Code" lines in the body. Remind the user the AI coach will comment; reply or fix every 🔴 before merging with **Rebase and merge**.

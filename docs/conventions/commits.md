@@ -57,6 +57,7 @@ cosmetic(component): align countdown badge on mobile
 3. **ห้ามผสม** `cosmetic` กับ `feature`/`fix` ใน commit เดียว (reviewer จะหา logic ที่เปลี่ยนไม่เจอ)
 4. ถ้า format ทั้งไฟล์ด้วย prettier ให้แยกเป็น `chore(config): format` ต่างหาก
 5. subject ≤ 72 ตัวอักษร, ใช้ imperative (`add`, `fix`, `remove`) ไม่ใช้ `added`
+6. ไม่ใส่ `Co-Authored-By` / `Claude-Session` หรือ trailer ของ AI ใด ๆ
 
 ## Workflow ที่แนะนำ
 
@@ -70,4 +71,4 @@ git commit -m "feature(service): create hold with row lock"
 git log --oneline -5                # เช็คว่าแต่ละ commit เป็นชั้นเดียว
 ```
 
-แก้ commit ก่อนหน้าในชั้นเดียวกัน: `git commit --fixup <sha>` แล้ว `git rebase -i --autosquash origin/HEAD` (เฉพาะ branch ตัวเอง ก่อน merge)
+แก้ commit ก่อนหน้าในชั้นเดียวกัน: `git commit --fixup <sha>` แล้ว `git rebase -i --autosquash develop` (เฉพาะ branch ตัวเอง ก่อน merge)
