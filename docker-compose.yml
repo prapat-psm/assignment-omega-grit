@@ -3,10 +3,11 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: booking
-      POSTGRES_PASSWORD: booking
       POSTGRES_DB: booking
+      # Dev database: trust auth, any password in DATABASE_URL is accepted (none lives here).
+      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      # localhost only: dev password is public in this repo
+      # localhost only: trust auth means no password check
       - '127.0.0.1:5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
