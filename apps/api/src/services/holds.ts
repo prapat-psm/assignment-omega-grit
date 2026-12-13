@@ -1,7 +1,7 @@
 import { HOLD_TTL_MS, type CreateHoldRequest, type Hold } from '@omega/shared';
 import { and, asc, eq, inArray, lte } from 'drizzle-orm';
 import type { DrizzleDb } from '../db/client';
-import { bookingSeats, seatHolds, seats, zones } from '../db/schema';
+import { bookingSeats, events, seatHolds, seats, zones } from '../db/schema';
 import { ApiError } from '../lib/errors';
 
 export interface SeatRelease {
@@ -98,6 +98,8 @@ async function readHold(db: DrizzleDb | Tx, holdId: string, now: Date): Promise<
       rowLabel: seats.rowLabel,
       number: seats.number,
       eventId: seatHolds.eventId,
+      eventSlug: events.slug,
+      eventTitle: events.title,
       zoneId: zones.id,
       zoneName: zones.name,
       priceSatang: zones.priceSatang,
@@ -106,6 +108,7 @@ async function readHold(db: DrizzleDb | Tx, holdId: string, now: Date): Promise<
     .from(seatHolds)
     .innerJoin(seats, eq(seats.id, seatHolds.seatId))
     .innerJoin(zones, eq(zones.id, seats.zoneId))
+    .innerJoin(events, eq(events.id, seatHolds.eventId))
     .where(eq(seatHolds.holdId, holdId))
     .orderBy(asc(seats.rowLabel), asc(seats.number));
   const first = rows[0];
@@ -114,6 +117,7 @@ async function readHold(db: DrizzleDb | Tx, holdId: string, now: Date): Promise<
     holdId,
     eventId: first.eventId,
     zoneId: first.zoneId,
+    event: { slug: first.eventSlug, title: first.eventTitle },
     seats: rows.map((r) => ({ id: r.seatId, rowLabel: r.rowLabel, number: r.number })),
     zone: { name: first.zoneName, priceSatang: first.priceSatang },
     totalSatang: first.priceSatang * rows.length,

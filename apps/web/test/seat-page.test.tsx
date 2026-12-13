@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SeatPage from '@/app/events/[slug]/zones/[zoneId]/page';
 import { SeatStep } from '@/app/events/[slug]/zones/[zoneId]/SeatStep';
 import { ApiClientError, clientApi, serverApi } from '@/lib/api';
-import { EVENT, SEATS, ZONES } from './fixtures';
+import { EVENT, HOLD, SEATS, ZONES } from './fixtures';
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock('next/navigation', () => ({
@@ -46,17 +46,6 @@ async function pickA1A2() {
   await userEvent.click(seat('แถว A ที่นั่ง 1 ว่าง'));
   await userEvent.click(seat('แถว A ที่นั่ง 2 ว่าง'));
 }
-
-const HOLD: Hold = {
-  holdId: '00000000-0000-4000-8000-0000000000b1',
-  eventId: EVENT.id,
-  zoneId: VIP.id,
-  seats: [A1!, A2!].map(({ id, rowLabel, number }) => ({ id, rowLabel, number })),
-  zone: { name: VIP.name, priceSatang: VIP.priceSatang },
-  totalSatang: VIP.priceSatang * 2,
-  expiresAt: '2027-01-01T12:10:00.000Z',
-  serverNow: '2027-01-01T12:00:00.000Z',
-};
 
 beforeEach(() => {
   stream.live = true;

@@ -653,7 +653,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"holdId\": \"4ac2d9d0-2b82-43b2-bbd4-692e92abfce0\",\n  \"eventId\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"zoneId\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n  \"seats\": [\n    {\n      \"id\": \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T08:10:20.442Z\",\n  \"serverNow\": \"2026-12-13T08:00:20.442Z\"\n}"
+              "body": "{\n  \"holdId\": \"4ac2d9d0-2b82-43b2-bbd4-692e92abfce0\",\n  \"eventId\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"zoneId\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n  \"event\": {\n    \"slug\": \"neon-tide-live-2027\",\n    \"title\": \"NEON TIDE Live in Bangkok 2027\"\n  },\n  \"seats\": [\n    {\n      \"id\": \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T08:10:20.442Z\",\n  \"serverNow\": \"2026-12-13T08:00:20.442Z\"\n}"
             }
           ]
         },
@@ -1217,7 +1217,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"holdId\": \"4ac2d9d0-2b82-43b2-bbd4-692e92abfce0\",\n  \"eventId\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"zoneId\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n  \"seats\": [\n    {\n      \"id\": \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T08:10:20.442Z\",\n  \"serverNow\": \"2026-12-13T08:00:20.669Z\"\n}"
+              "body": "{\n  \"holdId\": \"4ac2d9d0-2b82-43b2-bbd4-692e92abfce0\",\n  \"eventId\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"zoneId\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n  \"event\": {\n    \"slug\": \"neon-tide-live-2027\",\n    \"title\": \"NEON TIDE Live in Bangkok 2027\"\n  },\n  \"seats\": [\n    {\n      \"id\": \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T08:10:20.442Z\",\n  \"serverNow\": \"2026-12-13T08:00:20.669Z\"\n}"
             },
             {
               "name": "410 hold หมดอายุ",
@@ -1541,7 +1541,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"holdId\": \"31fa09e1-de5c-468e-8f8f-7f84629a43f3\",\n  \"eventId\": \"1f3679f2-ec71-4013-96b0-533f535cf470\",\n  \"zoneId\": \"4cb8faf3-0b68-4ec8-91eb-7c1d90187dbe\",\n  \"seats\": [\n    {\n      \"id\": \"321ef2df-6e18-4a2b-8d3a-e310daa3ff98\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"aa566dd6-60a4-4cb6-af2f-040519394509\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T12:19:22.055Z\",\n  \"serverNow\": \"2026-12-13T12:09:22.055Z\"\n}"
+              "body": "{\n  \"holdId\": \"31fa09e1-de5c-468e-8f8f-7f84629a43f3\",\n  \"eventId\": \"1f3679f2-ec71-4013-96b0-533f535cf470\",\n  \"zoneId\": \"4cb8faf3-0b68-4ec8-91eb-7c1d90187dbe\",\n  \"event\": {\n    \"slug\": \"neon-tide-live-2027\",\n    \"title\": \"NEON TIDE Live in Bangkok 2027\"\n  },\n  \"seats\": [\n    {\n      \"id\": \"321ef2df-6e18-4a2b-8d3a-e310daa3ff98\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"aa566dd6-60a4-4cb6-af2f-040519394509\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T12:19:22.055Z\",\n  \"serverNow\": \"2026-12-13T12:09:22.055Z\"\n}"
             }
           ]
         },
