@@ -19,7 +19,9 @@ fix(api-route): return 410 when hold expired
 cosmetic(component): align countdown badge on mobile
 ```
 
-## type (ใช้ชุดเดียวกับ PR title)
+## type
+
+4 ตัวแรกใช้ชุดเดียวกับ PR title ส่วน `test`, `docs`, `chore`, `ci` ใช้ได้ใน commit (PR title ดู `pull-requests.md`)
 
 | type | ใช้เมื่อ | ตัวอย่าง |
 |---|---|---|
@@ -27,7 +29,6 @@ cosmetic(component): align countdown badge on mobile
 | `cosmetic` | เปลี่ยนหน้าตา/ข้อความ/spacing โดย logic ไม่เปลี่ยน | `cosmetic(page): tweak event card spacing` |
 | `fix` | แก้ bug ที่เจอระหว่างพัฒนา (ยังไม่ขึ้น production) | `fix(service): release hold on back` |
 | `hotfix` | แก้ด่วนของที่ deploy แล้วพัง (production / demo) | `hotfix(db): add missing seat index` |
-| `modifier` | ปรับ/refactor ของเดิม พฤติกรรมเดิมหรือเปลี่ยนเล็กน้อย | `modifier(helper): rename maskPhone args` |
 | `test` | เพิ่ม/แก้ test อย่างเดียว | `test(service): cover double submit` |
 | `docs` | เอกสาร, README, plan | `docs: add commit convention` |
 | `chore` | dependency, config, script ที่ไม่ใช่ CI | `chore(config): add prettier` |

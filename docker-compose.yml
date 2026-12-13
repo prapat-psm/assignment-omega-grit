@@ -3,10 +3,11 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: booking
-      POSTGRES_PASSWORD: booking
       POSTGRES_DB: booking
+      # Dev database: trust auth, any password in DATABASE_URL is accepted (none lives here).
+      POSTGRES_HOST_AUTH_METHOD: trust
     ports:
-      # localhost only: dev password is public in this repo
+      # localhost only: trust auth means no password check
       - '127.0.0.1:5432:5432'
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -17,6 +18,38 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://booking:booking@postgres:5432/booking
+      # Set ADMIN_TOKEN (16+ chars) in .env or the shell; empty ➝ the api exits naming it.
+      # Not `:?`: that would also break `docker compose up -d postgres` without a token.
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      PORT: 4000
+    ports:
+      - '127.0.0.1:4000:4000'
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Baked into the /api rewrite at build time (next.config.ts), so it is a build arg too.
+        API_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Server components call the api directly over the compose network.
+      API_URL: http://api:4000
+    ports:
+      - '127.0.0.1:3000:3000'
 
 volumes:
   pgdata:

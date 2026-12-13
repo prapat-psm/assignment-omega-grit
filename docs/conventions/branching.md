@@ -6,7 +6,7 @@
 | `develop` | **UAT** (default branch, รวมงานก่อนขึ้น prod) | branch งานทุกตัว |
 | `<type>/<short-name>` | งานแต่ละชิ้น แตกจาก `develop` | - |
 
-type ของ branch ใช้ชุดเดียวกับ commit/PR: `feature/seat-map`, `fix/hold-expiry`, `cosmetic/event-card`, `modifier/rename-helpers`, `hotfix/missing-index`, `chore/ci-cache`
+type ของ branch ใช้ชุดเดียวกับ commit/PR: `feature/seat-map`, `fix/hold-expiry`, `cosmetic/event-card`, `hotfix/missing-index`, `chore/ci-cache`
 
 ## Flow
 

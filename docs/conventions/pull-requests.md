@@ -14,7 +14,6 @@
 | `cosmetic` | หน้าตา/ข้อความเท่านั้น logic ไม่เปลี่ยน |
 | `fix` | แก้ bug ที่ยังไม่ขึ้น production |
 | `hotfix` | แก้ของที่ deploy แล้วพัง (merge ได้เร็ว แต่ CI ต้องเขียว) |
-| `modifier` | ปรับ/refactor ของเดิม |
 
 งานที่ไม่ใช่ product (docs, CI, tooling) ใช้ `chore:` / `docs:` / `ci:` ได้
 
@@ -33,6 +32,7 @@
 
 - PR ละ 1 เป้าหมาย; ถ้า diff > ~400 บรรทัด (ไม่นับ lockfile/snapshot) ให้แตก PR
 - commit ข้างในตาม `docs/conventions/commits.md`
+- PR ที่เพิ่มหรือแก้ API (route, body, status, error) ต้องอัปเดต `docs/api/omega-concert.postman_collection.json` ใน PR เดียวกัน: 1 request ต่อ 1 เคส (สำเร็จ + error ทุกแบบ) มี test เช็ก status และ example response ที่ยิงจาก API จริง
 - Merge เข้า `develop` แบบ **Rebase and merge** เพื่อเก็บ commit แยกชั้นไว้ (squash จะรวมทุกชั้นเป็นก้อนเดียว ทำให้ revert ทีละชั้นไม่ได้)
 - Release `develop ➝ main` ใช้ **Create a merge commit**
 - ไม่ใส่ข้อความ AI co-author / "Generated with Claude Code" ใน PR

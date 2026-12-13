@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens ("Night stage"). Source of truth: docs/design/design-prompts.md §1.
+ * Every token below becomes a Tailwind utility: --color-primary -> bg-primary / text-primary,
+ * --radius-card -> rounded-card. Components must use these, never raw hex (DESIGN.md §3).
+ */
+@theme {
+  --color-bg: #0b0b12;
+  --color-surface: #151520;
+  --color-surface-2: #1e1e2c;
+  --color-border: #2a2a3a;
+  --color-text: #f4f4f7;
+  --color-text-muted: #a1a1b5;
+  --color-primary: #e11d63;
+  --color-primary-fg: #ffffff;
+  --color-success: #22c55e;
+  --color-warning: #f59e0b;
+  --color-danger: #ef4444;
+  --color-zone-vip: #c084fc;
+  --color-zone-gold: #fbbf24;
+  --color-zone-silver: #94a3b8;
+  --color-seat-booked: #3a3a4a;
+
+  --radius-control: 12px;
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-seat: 6px;
+
+  --shadow-glow: 0 0 24px #e11d6355;
+
+  /* Type scale (mobile), design-prompts §1: text-display / text-h1 / text-h2. */
+  --text-display: 28px;
+  --text-display--line-height: 34px;
+  --text-h1: 22px;
+  --text-h1--line-height: 28px;
+  --text-h2: 18px;
+  --text-h2--line-height: 24px;
+
+  --font-sans: var(--font-plex-thai), system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+}
