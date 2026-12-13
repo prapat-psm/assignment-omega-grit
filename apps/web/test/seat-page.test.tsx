@@ -255,6 +255,14 @@ describe('SeatStep', () => {
     expect(screen.getByText('อัปเดตทุก 5 วินาที')).toBeInTheDocument();
   });
 
+  it('closes the toast when its close button is tapped', () => {
+    renderStep(2);
+    act(() => seat('แถว A ที่นั่ง 1 ว่าง').click());
+    act(() => stream.onChange({ eventId: EVENT.id, seatIds: [A1!.id], status: 'held' }));
+    act(() => screen.getByRole('button', { name: 'ปิดข้อความ' }).click());
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('closes the toast by itself after a few seconds', async () => {
     vi.useFakeTimers();
     try {
