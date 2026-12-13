@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { freeSeats, resetDemo, seatName, zoneUrl } from './helpers';
+import { freeSeats, resetDemo, seatCode, seatName, zoneUrl } from './helpers';
 
 /*
  * Two phones on the same seat map. These go through the real chain the demo uses:
@@ -87,9 +87,7 @@ test('A and B pick the same seat ➝ one gets it, the other is told', async ({
     .toBe(1);
   const loser = a.url().includes('/checkout/') ? b : a;
   await expect(
-    loser
-      .getByRole('alert')
-      .filter({ hasText: `${name.replace('แถว ', '').replace(' ที่นั่ง ', '')} เพิ่งถูกจอง` }),
+    loser.getByRole('alert').filter({ hasText: `ที่นั่ง ${seatCode(name)} เพิ่งถูกจอง` }),
   ).toBeVisible({ timeout: 5_000 });
   await expect(seatButton(loser, name, 'ว่าง')).toHaveCount(0);
 });
