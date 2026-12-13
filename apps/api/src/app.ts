@@ -3,6 +3,7 @@ import { Hono } from 'hono';
 import type postgres from 'postgres';
 import type { DrizzleDb } from './db/client';
 import { errorHandler, notFoundHandler } from './lib/errors';
+import { bookingRoutes } from './routes/bookings';
 import { eventRoutes } from './routes/events';
 import { healthRoutes } from './routes/health';
 import { holdRoutes } from './routes/holds';
@@ -26,6 +27,7 @@ export function createApp(deps: AppDeps) {
   app.route('/', healthRoutes(deps.db));
   app.route('/', eventRoutes(deps.db));
   app.route('/', holdRoutes(deps.db, deps.notifier));
+  app.route('/', bookingRoutes(deps.db, deps.notifier));
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
   return app;
