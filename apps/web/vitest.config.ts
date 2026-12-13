@@ -18,8 +18,11 @@ export default defineConfig({
         'src/components/**/*.tsx',
         'src/lib/**/*.ts',
         'src/hooks/**/*.ts',
-        'src/app/**/{error,global-error,not-found,loading}.tsx',
+        // Client parts of routes (ZoneStep, SeatStep, error pages): SonarQube counts them, so
+        // measure them here too. page/layout are e2e territory, same as sonar.coverage.exclusions.
+        'src/app/**/*.tsx',
       ],
+      exclude: ['src/app/**/{page,layout}.tsx'],
       reporter: ['text', 'json-summary', ['lcov', { projectRoot: '../..' }]],
       thresholds: { functions: 80 },
     },
