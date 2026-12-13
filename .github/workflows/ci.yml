@@ -43,8 +43,9 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: booking
-          POSTGRES_PASSWORD: booking
           POSTGRES_DB: booking_test
+          # Throwaway CI database: trust auth, so no password lives in the repo.
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports: ['5432:5432']
         options: >-
           --health-cmd "pg_isready -U booking"
@@ -52,7 +53,7 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     env:
-      DATABASE_URL_TEST: postgres://booking:booking@localhost:5432/booking_test
+      DATABASE_URL_TEST: postgres://booking@localhost:5432/booking_test
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1; pnpm version comes from "packageManager" in package.json
