@@ -152,6 +152,29 @@ describe('stream open', () => {
   });
 });
 
+describe('stream closed while subscribing', () => {
+  it('unsubscribes when the client leaves before the stream opens', async () => {
+    const { event } = await vipSeats(db);
+    const unsubscribe = vi.fn();
+    const abort = new AbortController();
+    const notifier = {
+      notify: async () => {},
+      notifyReset: async () => {},
+      // The phone drops the connection while LISTEN is still being set up.
+      subscribe: vi.fn(async () => {
+        abort.abort();
+        return unsubscribe;
+      }),
+    };
+
+    await streamRoutes(db, notifier).request(`/events/${event.slug}/stream`, {
+      signal: abort.signal,
+    });
+
+    expect(unsubscribe).toHaveBeenCalled();
+  });
+});
+
 describe('stream after a demo reset', () => {
   it('sends a `reset` event and ends, so the browser reconnects under the new event id', async () => {
     const { event } = await vipSeats(db);
