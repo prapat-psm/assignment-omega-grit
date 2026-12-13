@@ -121,7 +121,7 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 | State | ต้องมี | โค้ด / Figma |
 |---|---|---|
-| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) | `app/loading.tsx` · frame `1a`, `2c`, `3c` |
+| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) | `app/loading.tsx` (หน้า 1) · frame `1a` · ⏳ หน้า 2, 3 ยังไม่มี `loading.tsx` ของตัวเอง (frame `2c`, `3c`) |
 | Empty | ข้อความ + ทางไปต่อ | frame `1b` |
 | Error | ข้อความภาษาคน + ปุ่มลองใหม่ (ห้ามโชว์ error code ดิบ) | `app/error.tsx` · frame `0b` |
 | 404 | ข้อความ + ปุ่มกลับหน้าแรก | `app/not-found.tsx` · frame `0a` |
@@ -145,8 +145,9 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 - ห้ามใส่ปุ่มสลับ state หรือป้าย `State:` ไว้ในหน้าจอ ให้แยกเป็น frame ของแต่ละ state
 - Frame "Design Tokens", "Typography Scale", "Component Sheet" ต้องตรงกับ `globals.css` และตาราง §4
 - Variables: collection **Omega tokens** (สี 15 + radius 4) ชื่อและค่าตรงกับ `@theme` มี code syntax `var(--color-…)` ถ้าแก้ token ต้องแก้ทั้ง `globals.css` และ collection นี้
-- Component จริงใน Figma: **Seat** (`state` = available / selected / held / booked / focus) = `SeatButton` / `SeatGlyph` ในโค้ด
-- ข้อจำกัดตอนนี้: layer ในหน้าจอยังเป็นภาพวาด ยังไม่ได้ผูก variable และยังไม่ใช่ instance ของ Seat
+- สีและ radius ของทุก layer ในหน้า "new one" ผูกกับ Omega tokens แล้ว ยกเว้น gradient, effect และค่าที่ไม่ตรง token (เช่น ภาพโปสเตอร์) ถ้าวาดของใหม่ให้เลือกจาก variable เท่านั้น
+- Component จริงใน Figma: **Seat** (`state` = available / selected / held / booked / focus, text property `number`) = `SeatButton` / `SeatGlyph` ในโค้ด ทุกที่นั่งในหน้า 3, 3a, 3b, desktop, legend และ Component Sheet เป็น instance ของ Seat แล้ว
+- ข้อควรระวัง: ตอนผูก variable ให้สีที่มี opacity (เช่น chip โซน, MockBanner, toast) Figma จะรีเซ็ต opacity เป็น 100% ต้องตั้งกลับเอง
 
 ## 10. วิธีทำงานของ AI ในโปรเจกต์นี้
 
