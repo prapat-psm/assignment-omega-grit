@@ -19,7 +19,7 @@ export function parseWebEnv(raw: RawEnv): WebEnv {
   return result.data;
 }
 
-/** Read on first use, not at import, so tests and client bundles never trip on it. */
+/** Parsed on each call (cheap), never at import, so tests and client bundles don't trip on it. */
 export function webEnv(raw: RawEnv = process.env): WebEnv {
   return parseWebEnv(raw);
 }
