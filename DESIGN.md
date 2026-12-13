@@ -78,11 +78,12 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 | `SeatMap`, `SeatButton`, `SeatGlyph` | ✅ มีแล้ว | 3 | 4 สถานะแยกด้วย**รูปร่าง**: กรอบ = ว่าง, ✓ = ที่เลือก, ลายทแยง = กำลังถูกจอง, ✕ = จองแล้ว · legend ใช้ `SeatGlyph` ตัวเดียวกับผัง |
 | `StickyBar` | ✅ มีแล้ว | 2, 3, 4, 4b | CTA หลัก 1 ปุ่มต่อหน้า |
 | `Toast` | ✅ มีแล้ว | 3, 4, 4b | info / danger / success · ลอยบนสุด · ปุ่มปิด 44px |
-| `Countdown` | ⏳ ยังไม่ทำ | 4, 4b | ใช้ `serverNow` ชดเชยนาฬิกาเครื่อง; < 60 วิ = warning; 0 = expired |
-| `ExpiredSheet` | ⏳ ยังไม่ทำ | 4, 4b | bottom sheet `หมดเวลาจองที่นั่ง` + ปุ่ม `เลือกที่นั่งใหม่` |
-| `PaymentMethodPicker` | ⏳ ยังไม่ทำ | 4b | PromptPay / บัตร / Mobile banking (ทั้งหมดจำลอง) |
-| `MockBanner` | ⏳ ยังไม่ทำ | 4b, 5 | `โหมดจำลอง · ไม่มีการตัดเงินจริง` ห้ามเอาออก |
-| `TicketQr` | ⏳ ยังไม่ทำ | 5 | QR บนพื้นขาวเสมอ |
+| `Countdown` | ✅ มีแล้ว | 4, 4b | ใช้ `serverNow` ชดเชยนาฬิกาเครื่อง; < 60 วิ = warning; 0 = expired · `variant`: card (หน้า 4) / pill (หน้า 4b) |
+| `ExpiredSheet` | ✅ มีแล้ว | 4, 4b | bottom sheet `หมดเวลาจองที่นั่ง` + ปุ่ม `เลือกที่นั่งใหม่` |
+| `PaymentMethodPicker` | ✅ มีแล้ว | 4b | PromptPay / บัตร / Mobile banking (ทั้งหมดจำลอง) |
+| `MockBanner` | ✅ มีแล้ว | 4b, 5 | `โหมดจำลอง · ไม่มีการตัดเงินจริง` ห้ามเอาออก |
+| `TicketQr` | ✅ มีแล้ว | 4b, 5 | QR บนพื้นขาวเสมอ · ใส่ path (`/bookings/…`) แล้วจะกลายเป็น URL เต็มของเว็บ · หน้า 4b ใช้เป็น QR PromptPay ตัวอย่าง |
+| `OrderSummary` | ✅ มีแล้ว | 4, 4b | event, โซน, ที่นั่ง, ราคา × จำนวน, ค่าธรรมเนียม ฿0, รวม |
 
 **Library ที่ใช้ได้:** Next.js, Tailwind, `qrcode`, `clsx` · **ห้ามเพิ่ม** UI kit (MUI, Chakra, Ant), animation lib, icon pack ใหญ่ โดยไม่ถามก่อน (ไอคอนใช้ inline SVG หรือ `lucide-react` ตัวเดียว)
 
@@ -121,12 +122,12 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 | State | ต้องมี | โค้ด / Figma |
 |---|---|---|
-| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) | `app/loading.tsx` (หน้า 1) · frame `1a` · ⏳ หน้า 2, 3 ยังไม่มี `loading.tsx` ของตัวเอง (frame `2c`, `3c`) |
+| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) | `app/loading.tsx` (หน้า 1) · `checkout/[holdId]/loading.tsx` (หน้า 4, 4b) · `bookings/[code]/loading.tsx` (หน้า 5) · frame `1a` · ⏳ หน้า 2, 3 ยังไม่มี `loading.tsx` ของตัวเอง (frame `2c`, `3c`) |
 | Empty | ข้อความ + ทางไปต่อ | frame `1b` |
 | Error | ข้อความภาษาคน + ปุ่มลองใหม่ (ห้ามโชว์ error code ดิบ) | `app/error.tsx` · frame `0b` |
 | 404 | ข้อความ + ปุ่มกลับหน้าแรก | `app/not-found.tsx` · frame `0a` |
 | 409 ที่นั่งถูกแย่ง | toast + refresh ผัง + เอาที่นั่งนั้นออกจากที่เลือก | `SeatStep.tsx` · frame `3a` |
-| 410 หมดเวลา | sheet "หมดเวลาจองที่นั่ง" + ปุ่มกลับไปเลือกใหม่ | frame `4c`, `4b-2` |
+| 410 หมดเวลา | sheet "หมดเวลาจองที่นั่ง" + ปุ่มกลับไปเลือกใหม่ | `ExpiredSheet` · frame `4c`, `4b-2` |
 | Pending | ปุ่ม disabled + ข้อความกำลังทำ, กันกดซ้ำ (`Button loading`) | frame `3b`, `4b-1` |
 
 ## 8. Accessibility (บังคับ)
