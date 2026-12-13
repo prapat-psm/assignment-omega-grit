@@ -120,7 +120,12 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
       </form>
       <StickyBar>
         <span className="text-h2 font-semibold tabular-nums">{formatSatang(hold.totalSatang)}</span>
-        <Button type="submit" form="contact-form" disabled={expired || leaving}>
+        <Button
+          type="submit"
+          form="contact-form"
+          className="shadow-glow"
+          disabled={expired || leaving}
+        >
           ถัดไป: ชำระเงิน
         </Button>
       </StickyBar>

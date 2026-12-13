@@ -101,7 +101,7 @@ export default async function BookingPage({ params }: Props) {
 
       <Link
         href="/"
-        className="inline-flex min-h-12 items-center justify-center rounded-control bg-primary px-5 font-semibold text-primary-fg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        className="inline-flex min-h-12 items-center justify-center rounded-control bg-primary px-5 font-semibold text-primary-fg shadow-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
       >
         กลับหน้าแรก
       </Link>
