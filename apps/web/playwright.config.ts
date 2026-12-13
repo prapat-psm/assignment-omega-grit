@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { RECORD_VIDEO } from './e2e/helpers';
 
 // Same root .env as next.config.ts and docker compose (ADMIN_TOKEN for the demo reset).
 const rootEnvFile = path.join(import.meta.dirname, '../../.env');
@@ -28,7 +29,9 @@ export default defineConfig({
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://127.0.0.1:3000',
     trace: 'off',
-    screenshot: 'only-on-failure',
+    // Proof for every run: a phone-sized video and the last screen of each test, in the report.
+    video: RECORD_VIDEO ? { mode: 'on', size: { width: 390, height: 664 } } : 'off',
+    screenshot: RECORD_VIDEO ? 'on' : 'only-on-failure',
   },
   projects: [
     {
