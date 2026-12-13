@@ -28,12 +28,15 @@ export function createPgNotifier(sql: postgres.Sql): Notifier {
     async notify(change) {
       await sql.notify(SEAT_CHANNEL, JSON.stringify(change));
     },
-    subscribe(eventId, listener) {
+    async subscribe(eventId, listener) {
       listening ??= sql.listen(SEAT_CHANNEL, dispatch).catch((err: unknown) => {
-        // Let the next subscribe try again; clients fall back to polling meanwhile.
+        // Let the next subscribe try again; this caller gets the error.
         listening = undefined;
         console.error('[api] LISTEN seat_changes failed', err);
+        throw err;
       });
+      // Wait for LISTEN: a change sent before it is ready would be lost without anyone knowing.
+      await listening;
       const set = listeners.get(eventId) ?? new Set<Listener>();
       set.add(listener);
       listeners.set(eventId, set);

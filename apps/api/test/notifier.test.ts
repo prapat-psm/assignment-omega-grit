@@ -22,9 +22,9 @@ const change = (eventId: string): SeatChangeEvent => ({
 });
 
 /** Collect what a subscriber receives; wait a moment for NOTIFY to travel through Postgres. */
-function collect(eventId: string) {
+async function collect(eventId: string) {
   const got: SeatChangeEvent[] = [];
-  const stop = notifier.subscribe(eventId, (e) => got.push(e));
+  const stop = await notifier.subscribe(eventId, (e) => got.push(e));
   return { got, stop };
 }
 const settle = () => new Promise((r) => setTimeout(r, 200));
@@ -32,9 +32,8 @@ const settle = () => new Promise((r) => setTimeout(r, 200));
 describe('createPgNotifier', () => {
   it('delivers a change only to subscribers of that event, until they unsubscribe', async () => {
     const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
-    const forA = collect(a);
-    const forB = collect(b);
-    await settle(); // LISTEN is set up on the first subscribe
+    const forA = await collect(a);
+    const forB = await collect(b);
 
     const first = change(a);
     await notifier.notify(first);
@@ -51,8 +50,7 @@ describe('createPgNotifier', () => {
   it('ignores and logs a payload that is not a seat change', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const eventId = crypto.randomUUID();
-    const sub = collect(eventId);
-    await settle();
+    const sub = await collect(eventId);
 
     await sql.notify(SEAT_CHANNEL, '{not json');
     await sql.notify(SEAT_CHANNEL, JSON.stringify({ eventId }));
@@ -63,17 +61,32 @@ describe('createPgNotifier', () => {
     sub.stop();
   });
 
-  it('logs a failed LISTEN and tries again on the next subscribe', async () => {
+  it('resolves subscribe only once LISTEN is ready, so no change is missed', async () => {
+    let ready!: () => void;
+    const listen = vi.fn(() => new Promise<void>((r) => (ready = r)));
+    const slow = createPgNotifier({ listen } as unknown as typeof sql);
+    let subscribed = false;
+
+    const pending = slow.subscribe(crypto.randomUUID(), () => {}).then(() => (subscribed = true));
+    await settle();
+    expect(subscribed).toBe(false);
+    ready();
+    await pending;
+
+    expect(subscribed).toBe(true);
+  });
+
+  it('rejects subscribe when LISTEN fails, and tries again on the next subscribe', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const listen = vi.fn().mockRejectedValueOnce(new Error('connection refused'));
-    listen.mockResolvedValue(undefined);
+    const lost = new Error('connection refused');
+    const listen = vi.fn().mockRejectedValueOnce(lost).mockResolvedValue(undefined);
     const broken = createPgNotifier({ listen } as unknown as typeof sql);
 
-    broken.subscribe(crypto.randomUUID(), () => {})();
-    await settle();
-    broken.subscribe(crypto.randomUUID(), () => {})();
+    await expect(broken.subscribe(crypto.randomUUID(), () => {})).rejects.toBe(lost);
+    const stop = await broken.subscribe(crypto.randomUUID(), () => {});
+    stop();
 
-    expect(log).toHaveBeenCalledWith(expect.any(String), expect.any(Error));
+    expect(log).toHaveBeenCalledWith(expect.any(String), lost);
     expect(listen).toHaveBeenCalledTimes(2);
   });
 });

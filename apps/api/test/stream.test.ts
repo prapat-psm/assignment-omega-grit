@@ -2,6 +2,7 @@ import { ApiErrorBody, SeatChangeEvent } from '@omega/shared';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type AppDeps } from '../src/app';
 import type { DrizzleDb } from '../src/db/client';
+import { errorHandler } from '../src/lib/errors';
 import { createPgNotifier } from '../src/realtime/notifier';
 import { streamRoutes } from '../src/routes/stream';
 import { closeTestDb, getTestDb, resetDb, vipSeats } from './helpers';
@@ -81,11 +82,30 @@ describe('GET /events/:slug/stream', () => {
   });
 });
 
+describe('stream without realtime', () => {
+  it('answers 500 instead of opening a stream that never sends anything', async () => {
+    const { event } = await vipSeats(db);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const notifier = {
+      notify: async () => {},
+      subscribe: () => Promise.reject(new Error('LISTEN connection lost')),
+    };
+
+    const res = await streamRoutes(db, notifier)
+      .onError(errorHandler)
+      .request(`/events/${event.slug}/stream`);
+
+    expect(res.status).toBe(500);
+    expect(ApiErrorBody.parse(await res.json()).error.code).toBe('INTERNAL');
+    vi.restoreAllMocks();
+  });
+});
+
 describe('stream keep-alive', () => {
   it('sends a `: ping` comment and unsubscribes when the client leaves', async () => {
     const { event } = await vipSeats(db);
     const unsubscribe = vi.fn();
-    const notifier = { notify: async () => {}, subscribe: vi.fn(() => unsubscribe) };
+    const notifier = { notify: async () => {}, subscribe: vi.fn(async () => unsubscribe) };
     const routes = streamRoutes(db, notifier, 20);
 
     const res = await routes.request(`/events/${event.slug}/stream`);
