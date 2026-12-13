@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-kit": "^0.31.11",
+    "tsup": "^9.0.0",
     "tsx": "^4.23.15",
     "vitest": "^5.1.2"
   }
