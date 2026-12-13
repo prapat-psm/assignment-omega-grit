@@ -1672,7 +1672,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["bookings"]
             },
-            "description": "ส่งซ้ำด้วย hold เดิม (กดซ้ำ / retry) ➝ 200 booking เดิม รหัสเดิม ไม่สร้างใหม่",
+            "description": "ส่งซ้ำด้วย hold เดิม (กดซ้ำ / retry) ➝ 200 booking เดิม รหัสเดิม ไม่สร้างใหม่\n\nhold เดิมแต่ชื่อ/อีเมล/เบอร์/วิธีจ่ายต่างจากครั้งแรก ก็ได้ booking เดิม (200) ไม่แก้ข้อมูล และไม่ตอบ error: `holdId` คือ key ของการกดซ้ำ",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
@@ -1898,7 +1898,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["bookings", "{{bookingCode}}"]
             },
-            "description": "ดู booking (หน้า e-ticket) ➝ 200 `Booking` อีเมลและเบอร์โทรถูกปิดบางส่วน"
+            "description": "ดู booking (หน้า e-ticket) ➝ 200 `Booking` อีเมลและเบอร์โทรถูกปิดบางส่วน\n\nพิมพ์ตัวเล็กหรือมีช่องว่างหัวท้ายก็หาเจอ (`omg-abc234` = `OMG-ABC234`)"
           },
           "event": [
             {
