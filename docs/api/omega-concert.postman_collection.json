@@ -1,0 +1,1457 @@
+{
+  "info": {
+    "name": "Omega Concert API",
+    "description": "API จองบัตรคอนเสิร์ต ครบทุก endpoint ที่มีตอนนี้ (Task 3-4)\n\n**วิธีใช้**: Import ไฟล์นี้ แล้วกด Run collection หรือกดทีละ request จากบนลงล่าง request แรก ๆ เก็บ `slug`, `eventId`, `zoneId`, `seatId` ฯลฯ ไว้ใน collection variables ให้ตัวถัดไปใช้เอง แต่ละ request มี test เช็ก status และมี example response จริงให้ดู (กดชื่อ request ➝ Examples)\n\n**ก่อน Run**: `docker compose up -d postgres && pnpm --filter @omega/api db:seed && pnpm --filter @omega/api dev` (seed ใหม่ทุกครั้งเพื่อให้ที่นั่งว่างตรงกัน)\n\n**Error**: ทุกตัวตอบ `{ error: { code, message, details? } }` code = `VALIDATION` 400 · `NOT_FOUND` 404 · `SEATS_UNAVAILABLE` 409 · `HOLD_EXPIRED` 410 · `INTERNAL` 500\n\n**เงิน**: หน่วยสตางค์ทั้งหมด (`650000` = ฿6,500) · **เวลา**: ISO 8601 UTC\n\nexample ที่ชื่อลงท้าย (จำลอง) สร้างจากรูปแบบ error จริงของโค้ด เพราะสั่งให้เกิดตอนเรียกไม่ได้ (เช่น DB ล่ม)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000"
+    },
+    {
+      "key": "slug",
+      "value": ""
+    },
+    {
+      "key": "eventId",
+      "value": ""
+    },
+    {
+      "key": "otherSlug",
+      "value": ""
+    },
+    {
+      "key": "zoneId",
+      "value": ""
+    },
+    {
+      "key": "seatId",
+      "value": ""
+    },
+    {
+      "key": "seatId2",
+      "value": ""
+    },
+    {
+      "key": "bookedSeatId",
+      "value": ""
+    },
+    {
+      "key": "goldSeatId",
+      "value": ""
+    },
+    {
+      "key": "holdId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "สถานะ API + version จาก root `package.json` DB ล่ม ➝ 503 `degraded`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /health",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["health"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"ok\",\n  \"version\": \"0.1.0\"\n}"
+            },
+            {
+              "name": "503 DB ล่ม (จำลอง)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/health",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["health"]
+                }
+              },
+              "status": "Service Unavailable",
+              "code": 503,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"status\": \"degraded\",\n  \"version\": \"0.1.0\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "route ที่ไม่มี (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/nope",
+              "host": ["{{baseUrl}}"],
+              "path": ["nope"]
+            },
+            "description": "path ที่ไม่มี ➝ 404 `NOT_FOUND` รูปแบบเดียวกับ error อื่น"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "route ที่ไม่มี (404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/nope",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["nope"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Route GET /nope not found\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "item": [
+        {
+          "name": "GET /events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "รายการงานเรียงตามวันแสดง (`startsAt`) พร้อม `minPriceSatang` = ราคาโซนถูกสุด หน่วยสตางค์ (250000 = ฿2,500)\n\nเก็บ `slug`, `eventId` ของงานแรก และ `otherSlug` ของงานที่สองไว้ใช้ต่อ"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const list = pm.response.json();",
+                  "pm.test('has events', () => pm.expect(list.length).to.be.above(1));",
+                  "pm.collectionVariables.set('slug', list[0].slug);",
+                  "pm.collectionVariables.set('eventId', list[0].id);",
+                  "pm.collectionVariables.set('otherSlug', list[1].slug);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /events",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n    \"slug\": \"neon-tide-live-2027\",\n    \"title\": \"NEON TIDE Live in Bangkok 2027\",\n    \"artist\": \"Neon Tide\",\n    \"venue\": \"Impact Arena, Muang Thong Thani\",\n    \"startsAt\": \"2027-01-16T12:00:00.000Z\",\n    \"posterUrl\": \"/posters/neon-tide-live-2027.svg\",\n    \"minPriceSatang\": 250000\n  },\n  {\n    \"id\": \"1d14b1c7-8981-4d6d-94e4-67374427fa0f\",\n    \"slug\": \"lumen-and-the-paper-moons\",\n    \"title\": \"Lumen & The Paper Moons: Midnight Tour\",\n    \"artist\": \"Lumen & The Paper Moons\",\n    \"venue\": \"Thunder Dome, Bangkok\",\n    \"startsAt\": \"2027-02-06T13:00:00.000Z\",\n    \"posterUrl\": \"/posters/lumen-and-the-paper-moons.svg\",\n    \"minPriceSatang\": 250000\n  },\n  {\n    \"id\": \"3a1ff1da-a842-42f0-bf55-e6d26e84c04a\",\n    \"slug\": \"kraisorn-orchestra-night\",\n    \"title\": \"Kraisorn Orchestra Night\",\n    \"artist\": \"Kraisorn Orchestra\",\n    \"venue\": \"Siam Pavalai Royal Grand Theatre\",\n    \"startsAt\": \"2027-03-13T12:30:00.000Z\",\n    \"posterUrl\": \"/posters/kraisorn-orchestra-night.svg\",\n    \"minPriceSatang\": 250000\n  }\n]"
+            },
+            {
+              "name": "200 ยังไม่มีงาน (จำลอง)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[]"
+            },
+            {
+              "name": "500 DB ล่ม (จำลอง)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events"]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"INTERNAL\",\n    \"message\": \"Something went wrong. Please try again.\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /events/:slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{slug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{slug}}"]
+            },
+            "description": "รายละเอียดงาน + โซนเรียง VIP ➝ GOLD ➝ SILVER พร้อม `totalSeats` / `availableSeats` (hold ที่ยังไม่หมดอายุนับว่าไม่ว่าง)\n\nเก็บ `zoneId` = VIP"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.collectionVariables.set('zoneId', d.zones[0].id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /events/:slug",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/{{slug}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "{{slug}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"slug\": \"neon-tide-live-2027\",\n  \"title\": \"NEON TIDE Live in Bangkok 2027\",\n  \"artist\": \"Neon Tide\",\n  \"venue\": \"Impact Arena, Muang Thong Thani\",\n  \"startsAt\": \"2027-01-16T12:00:00.000Z\",\n  \"posterUrl\": \"/posters/neon-tide-live-2027.svg\",\n  \"minPriceSatang\": 250000,\n  \"description\": \"คอนเสิร์ตเต็มรูปแบบครั้งแรกในไทยของวงซินธ์ป็อป Neon Tide\",\n  \"zones\": [\n    {\n      \"id\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n      \"name\": \"VIP\",\n      \"priceSatang\": 650000,\n      \"color\": \"#E11D63\",\n      \"sortOrder\": 0,\n      \"totalSeats\": 40,\n      \"availableSeats\": 36\n    },\n    {\n      \"id\": \"b38adfc8-aee5-4045-ab8d-5c8f57e6faf1\",\n      \"name\": \"GOLD\",\n      \"priceSatang\": 450000,\n      \"color\": \"#F59E0B\",\n      \"sortOrder\": 1,\n      \"totalSeats\": 72,\n      \"availableSeats\": 65\n    },\n    {\n      \"id\": \"62aa9830-31ed-4d9a-a946-55d1b5a73da7\",\n      \"name\": \"SILVER\",\n      \"priceSatang\": 250000,\n      \"color\": \"#94A3B8\",\n      \"sortOrder\": 2,\n      \"totalSeats\": 112,\n      \"availableSeats\": 101\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /events/:slug ไม่มีงานนี้ (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/no-such-event",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "no-such-event"]
+            },
+            "description": "slug ที่ไม่มีอยู่ ➝ 404 `NOT_FOUND`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /events/:slug ไม่มีงานนี้ (404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/no-such-event",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "no-such-event"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Event not found\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /events/:slug/zones/:zoneId/seats",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{slug}}/zones/{{zoneId}}/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{slug}}", "zones", "{{zoneId}}", "seats"]
+            },
+            "description": "ที่นั่งทั้งโซน เรียงแถวแล้วเลข `status` = `available` | `held` | `booked`\n\nเก็บ `seatId`, `seatId2` (ที่ว่าง 2 ที่แรก) และ `bookedSeatId`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const seats = pm.response.json();",
+                  "const free = seats.filter((s) => s.status === 'available');",
+                  "const booked = seats.find((s) => s.status === 'booked');",
+                  "pm.test('has 2 free seats', () => pm.expect(free.length).to.be.at.least(2));",
+                  "pm.collectionVariables.set('seatId', free[0].id);",
+                  "pm.collectionVariables.set('seatId2', free[1].id);",
+                  "if (booked) pm.collectionVariables.set('bookedSeatId', booked.id);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /events/:slug/zones/:zoneId/seats",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/{{slug}}/zones/{{zoneId}}/seats",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "{{slug}}", "zones", "{{zoneId}}", "seats"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "[\n  {\n    \"id\": \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n    \"rowLabel\": \"A\",\n    \"number\": 1,\n    \"status\": \"available\"\n  },\n  {\n    \"id\": \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n    \"rowLabel\": \"A\",\n    \"number\": 2,\n    \"status\": \"available\"\n  },\n  {\n    \"id\": \"fca8c270-728a-4c64-83cd-177616866b91\",\n    \"rowLabel\": \"A\",\n    \"number\": 3,\n    \"status\": \"available\"\n  },\n  {\n    \"id\": \"37ef7d84-05c7-42f7-87e5-3d791a13c199\",\n    \"rowLabel\": \"A\",\n    \"number\": 4,\n    \"status\": \"available\"\n  }\n]"
+            }
+          ]
+        },
+        {
+          "name": "GET seats ของ GOLD (เก็บ goldSeatId)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{slug}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{slug}}"]
+            },
+            "description": "เอา `goldSeatId` (ที่นั่งโซนอื่น) ไว้ใช้ทดสอบ hold ผิดโซน"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json();",
+                  "pm.sendRequest(`${pm.collectionVariables.get('baseUrl')}/events/${d.slug}/zones/${d.zones[1].id}/seats`, (e, res) => {",
+                  "  pm.collectionVariables.set('goldSeatId', res.json()[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET seats ของ GOLD (เก็บ goldSeatId)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/{{slug}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "{{slug}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"id\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"slug\": \"neon-tide-live-2027\",\n  \"title\": \"NEON TIDE Live in Bangkok 2027\",\n  \"artist\": \"Neon Tide\",\n  \"venue\": \"Impact Arena, Muang Thong Thani\",\n  \"startsAt\": \"2027-01-16T12:00:00.000Z\",\n  \"posterUrl\": \"/posters/neon-tide-live-2027.svg\",\n  \"minPriceSatang\": 250000,\n  \"description\": \"คอนเสิร์ตเต็มรูปแบบครั้งแรกในไทยของวงซินธ์ป็อป Neon Tide\",\n  \"zones\": [\n    {\n      \"id\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n      \"name\": \"VIP\",\n      \"priceSatang\": 650000,\n      \"color\": \"#E11D63\",\n      \"sortOrder\": 0,\n      \"totalSeats\": 40,\n      \"availableSeats\": 36\n    },\n    {\n      \"id\": \"b38adfc8-aee5-4045-ab8d-5c8f57e6faf1\",\n      \"name\": \"GOLD\",\n      \"priceSatang\": 450000,\n      \"color\": \"#F59E0B\",\n      \"sortOrder\": 1,\n      \"totalSeats\": 72,\n      \"availableSeats\": 65\n    },\n    {\n      \"id\": \"62aa9830-31ed-4d9a-a946-55d1b5a73da7\",\n      \"name\": \"SILVER\",\n      \"priceSatang\": 250000,\n      \"color\": \"#94A3B8\",\n      \"sortOrder\": 2,\n      \"totalSeats\": 112,\n      \"availableSeats\": 101\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET seats zoneId ไม่ใช่ uuid (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{slug}}/zones/not-a-uuid/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{slug}}", "zones", "not-a-uuid", "seats"]
+            },
+            "description": "เช็ก `zoneId` ก่อนแตะ DB ➝ 400 `VALIDATION` + `details` = รายการ issue ของ Zod"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET seats zoneId ไม่ใช่ uuid (400)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/{{slug}}/zones/not-a-uuid/seats",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "{{slug}}", "zones", "not-a-uuid", "seats"]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"origin\": \"string\",\n        \"code\": \"invalid_format\",\n        \"format\": \"uuid\",\n        \"pattern\": \"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/\",\n        \"path\": [],\n        \"message\": \"Invalid UUID\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET seats โซนของงานอื่น (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{otherSlug}}/zones/{{zoneId}}/seats",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{otherSlug}}", "zones", "{{zoneId}}", "seats"]
+            },
+            "description": "`zoneId` มีจริงแต่ไม่ได้อยู่ในงานนี้ ➝ 404 `NOT_FOUND`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET seats โซนของงานอื่น (404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/{{otherSlug}}/zones/{{zoneId}}/seats",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "{{otherSlug}}", "zones", "{{zoneId}}", "seats"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Zone not found in this event\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Holds",
+      "item": [
+        {
+          "name": "POST /holds",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "จองที่นั่งไว้ 10 นาที (1-6 ที่ โซนเดียว) ➝ 201 `Hold`\n\n`expiresAt - serverNow = 600000` ms ใช้ `serverNow` ทำ countdown ฝั่ง client แทนนาฬิกาเครื่อง\n\nเก็บ `holdId`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\", \"{{seatId2}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const hold = pm.response.json();",
+                  "pm.collectionVariables.set('holdId', hold.holdId);",
+                  "pm.test('10 minutes', () => pm.expect(Date.parse(hold.expiresAt) - Date.parse(hold.serverNow)).to.eql(600000));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\", \"{{seatId2}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"holdId\": \"4ac2d9d0-2b82-43b2-bbd4-692e92abfce0\",\n  \"eventId\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"zoneId\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n  \"seats\": [\n    {\n      \"id\": \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T08:10:20.442Z\",\n  \"serverNow\": \"2026-12-13T08:00:20.442Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /holds ที่นั่งมีคน hold อยู่ (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "ขอที่นั่งที่ hold อยู่ ➝ 409 `SEATS_UNAVAILABLE` + `details.unavailableSeatIds` ไม่มีที่ไหนถูก hold เพิ่ม (all or nothing)",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds ที่นั่งมีคน hold อยู่ (409)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"SEATS_UNAVAILABLE\",\n    \"message\": \"Some seats were just taken\",\n    \"details\": {\n      \"unavailableSeatIds\": [\n        \"a6f8a421-aab8-484a-80e1-4769332a7f4e\"\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /holds ที่นั่งถูกจองแล้ว (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "ที่นั่งที่อยู่ใน booking แล้ว ➝ 409 `SEATS_UNAVAILABLE`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{bookedSeatId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 409', () => pm.response.to.have.status(409));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds ที่นั่งถูกจองแล้ว (409)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{bookedSeatId}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"SEATS_UNAVAILABLE\",\n    \"message\": \"Some seats were just taken\",\n    \"details\": {\n      \"unavailableSeatIds\": [\n        \"daf72dcd-30dc-4db6-b553-fdf5b6f480dd\"\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /holds ที่นั่งคนละโซน (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "ที่นั่งไม่ได้อยู่ใน `zoneId`/`eventId` นี้ (หรือไม่มีจริง) ➝ 400 `VALIDATION` + `details.invalidSeatIds`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{goldSeatId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds ที่นั่งคนละโซน (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{goldSeatId}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Some seats are not in this zone\",\n    \"details\": {\n      \"invalidSeatIds\": [\n        \"32ea2c69-8597-4af0-af86-afd710e03d9b\"\n      ]\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /holds seatIds ซ้ำ (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "seatIds ซ้ำกัน ➝ 400 `VALIDATION`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\", \"{{seatId}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds seatIds ซ้ำ (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\", \"{{seatId}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"code\": \"custom\",\n        \"path\": [\n          \"seatIds\"\n        ],\n        \"message\": \"seatIds must be unique\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /holds เกิน 6 ที่ (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "มากกว่า `MAX_SEATS_PER_BOOKING` (6) ➝ 400 `VALIDATION`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\n    \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n    \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n    \"fca8c270-728a-4c64-83cd-177616866b91\",\n    \"37ef7d84-05c7-42f7-87e5-3d791a13c199\",\n    \"98a4e0e7-61a5-4ab0-8a70-ee9502ff8ca9\",\n    \"4aab6156-7dfc-4dfc-92dd-0dd77f011bf5\",\n    \"35c7cd0f-8aad-41fc-85b6-21dccd56d19b\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds เกิน 6 ที่ (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\n    \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n    \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n    \"fca8c270-728a-4c64-83cd-177616866b91\",\n    \"37ef7d84-05c7-42f7-87e5-3d791a13c199\",\n    \"98a4e0e7-61a5-4ab0-8a70-ee9502ff8ca9\",\n    \"4aab6156-7dfc-4dfc-92dd-0dd77f011bf5\",\n    \"35c7cd0f-8aad-41fc-85b6-21dccd56d19b\"\n  ]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"origin\": \"string\",\n        \"code\": \"invalid_format\",\n        \"format\": \"uuid\",\n        \"pattern\": \"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/\",\n        \"path\": [\n          \"eventId\"\n        ],\n        \"message\": \"Invalid UUID\"\n      },\n      {\n        \"origin\": \"string\",\n        \"code\": \"invalid_format\",\n        \"format\": \"uuid\",\n        \"pattern\": \"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/\",\n        \"path\": [\n          \"zoneId\"\n        ],\n        \"message\": \"Invalid UUID\"\n      },\n      {\n        \"origin\": \"array\",\n        \"code\": \"too_big\",\n        \"maximum\": 6,\n        \"inclusive\": true,\n        \"path\": [\n          \"seatIds\"\n        ],\n        \"message\": \"Too big: expected array to have <=6 items\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /holds ไม่เลือกที่นั่ง (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "`seatIds` ว่าง ➝ 400 `VALIDATION`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds ไม่เลือกที่นั่ง (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"origin\": \"array\",\n        \"code\": \"too_small\",\n        \"minimum\": 1,\n        \"inclusive\": true,\n        \"path\": [\n          \"seatIds\"\n        ],\n        \"message\": \"Too small: expected array to have >=1 items\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /holds body ไม่ใช่ JSON (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "body อ่านไม่ได้ ➝ 400 `VALIDATION` (ไม่ใช่ 500)",
+            "body": {
+              "mode": "raw",
+              "raw": "{not json",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds body ไม่ใช่ JSON (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{not json",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"expected\": \"object\",\n        \"code\": \"invalid_type\",\n        \"path\": [],\n        \"message\": \"Invalid input: expected object, received undefined\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /holds/:holdId",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/holds/{{holdId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds", "{{holdId}}"]
+            },
+            "description": "ดู hold ที่ยังไม่หมดอายุ ➝ 200 `Hold`\n\nหมดอายุแล้วได้ 410 `HOLD_EXPIRED` จน sweeper ลบ (ไม่เกิน 30 วิ) หลังจากนั้นได้ 404 client ต้องถือว่า 404 = 410 = hold หายแล้ว"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 200', () => pm.response.to.have.status(200));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /holds/:holdId",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/holds/{{holdId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds", "{{holdId}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"holdId\": \"4ac2d9d0-2b82-43b2-bbd4-692e92abfce0\",\n  \"eventId\": \"a25df1f0-d43f-4300-ad05-b0bf8cce1a00\",\n  \"zoneId\": \"013ff7eb-5437-4f02-ae38-1c7e3b201d31\",\n  \"seats\": [\n    {\n      \"id\": \"a6f8a421-aab8-484a-80e1-4769332a7f4e\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"a49a509d-89a3-4eaa-8abb-4ff4d5139ed6\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T08:10:20.442Z\",\n  \"serverNow\": \"2026-12-13T08:00:20.669Z\"\n}"
+            },
+            {
+              "name": "410 hold หมดอายุ",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/holds/{{holdId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds", "{{holdId}}"]
+                }
+              },
+              "status": "Gone",
+              "code": 410,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"HOLD_EXPIRED\",\n    \"message\": \"Hold has expired\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /holds/:holdId id ผิดรูปแบบ (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/holds/not-a-uuid",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds", "not-a-uuid"]
+            },
+            "description": "holdId ไม่ใช่ uuid ➝ 400 `VALIDATION`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /holds/:holdId id ผิดรูปแบบ (400)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/holds/not-a-uuid",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds", "not-a-uuid"]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"origin\": \"string\",\n        \"code\": \"invalid_format\",\n        \"format\": \"uuid\",\n        \"pattern\": \"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/\",\n        \"path\": [],\n        \"message\": \"Invalid UUID\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "DELETE /holds/:holdId",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/holds/{{holdId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds", "{{holdId}}"]
+            },
+            "description": "ปล่อยที่นั่งคืน (กดย้อนกลับ) ➝ 204 ไม่มี body"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "DELETE /holds/:holdId",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/holds/{{holdId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds", "{{holdId}}"]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "DELETE /holds/:holdId ซ้ำ (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/holds/{{holdId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds", "{{holdId}}"]
+            },
+            "description": "เรียกซ้ำก็ได้ 204 (idempotent) กด back หลายครั้งไม่ error"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 204', () => pm.response.to.have.status(204));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "DELETE /holds/:holdId ซ้ำ (204)",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/holds/{{holdId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds", "{{holdId}}"]
+                }
+              },
+              "status": "No Content",
+              "code": 204,
+              "_postman_previewlanguage": "text",
+              "header": [],
+              "body": ""
+            }
+          ]
+        },
+        {
+          "name": "GET /holds/:holdId หลังปล่อยแล้ว (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/holds/{{holdId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds", "{{holdId}}"]
+            },
+            "description": "hold ที่ถูกปล่อยหรือ sweep ไปแล้ว ➝ 404 `NOT_FOUND`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /holds/:holdId หลังปล่อยแล้ว (404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/holds/{{holdId}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds", "{{holdId}}"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Hold not found\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "DELETE /holds/:holdId id ผิดรูปแบบ (400)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/holds/not-a-uuid",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds", "not-a-uuid"]
+            },
+            "description": "holdId ไม่ใช่ uuid ➝ 400 `VALIDATION`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 400', () => pm.response.to.have.status(400));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "DELETE /holds/:holdId id ผิดรูปแบบ (400)",
+              "originalRequest": {
+                "method": "DELETE",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/holds/not-a-uuid",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds", "not-a-uuid"]
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"origin\": \"string\",\n        \"code\": \"invalid_format\",\n        \"format\": \"uuid\",\n        \"pattern\": \"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/\",\n        \"path\": [],\n        \"message\": \"Invalid UUID\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
