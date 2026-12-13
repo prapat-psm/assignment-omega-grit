@@ -143,6 +143,7 @@ describe('checkout form', () => {
   it('shows the expired sheet with a link to the seat map when the countdown ends', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(HOLD.serverNow));
+    saveContact(HOLD.holdId, CONTACT);
     render(<CheckoutStep hold={HOLD} />);
 
     act(() => vi.advanceTimersByTime(600_000));
@@ -150,5 +151,6 @@ describe('checkout form', () => {
     expect(screen.getByRole('dialog', { name: 'หมดเวลาจองที่นั่ง' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'เลือกที่นั่งใหม่' })).toHaveAttribute('href', SEAT_MAP);
     expect(next()).toBeDisabled();
+    expect(loadContact(HOLD.holdId)).toBeNull();
   });
 });

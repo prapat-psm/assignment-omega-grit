@@ -51,6 +51,12 @@ export function PaymentStep({ hold }: { hold: Hold }) {
     }
   }, [hold.holdId, checkoutPath, router]);
 
+  /** The hold is dead: show the sheet and drop the contact data it no longer needs. */
+  function expire() {
+    clearContact(hold.holdId);
+    setExpired(true);
+  }
+
   async function pay() {
     if (!contact || !method || payingRef.current) return;
     payingRef.current = true;
@@ -69,7 +75,7 @@ export function PaymentStep({ hold }: { hold: Hold }) {
       payingRef.current = false;
       setPaying(false);
       if (err instanceof ApiClientError && err.code === 'HOLD_EXPIRED') {
-        setExpired(true);
+        expire();
       } else if (err instanceof ApiClientError && err.code === 'VALIDATION') {
         // Saved contact no longer passes the API: let them fix it on the form.
         router.replace(checkoutPath);
@@ -92,7 +98,7 @@ export function PaymentStep({ hold }: { hold: Hold }) {
           variant="pill"
           expiresAt={hold.expiresAt}
           serverNow={hold.serverNow}
-          onExpire={() => setExpired(true)}
+          onExpire={expire}
         />
       </header>
       <MockBanner />
