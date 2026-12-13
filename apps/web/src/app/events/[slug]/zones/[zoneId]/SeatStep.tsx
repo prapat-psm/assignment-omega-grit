@@ -79,6 +79,8 @@ export function SeatStep({ slug, eventId, zone, qty, initialSeats }: Props) {
   const { live } = useSeatStream(slug, onChange, () => void refetch());
 
   async function confirm() {
+    // Taps faster than React re-renders the disabled button still land here: send one POST only.
+    if (holdingRef.current) return;
     setHolding(true);
     holdingRef.current = true;
     try {
@@ -95,7 +97,7 @@ export function SeatStep({ slug, eventId, zone, qty, initialSeats }: Props) {
         await refetch();
         return;
       }
-      setToast({ tone: 'danger', message: 'ล็อกที่นั่งไม่สำเร็จ ลองใหม่อีกครั้ง' });
+      setToast({ tone: 'danger', message: 'ระบบขัดข้อง ลองใหม่อีกครั้ง' });
     }
   }
 

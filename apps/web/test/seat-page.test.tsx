@@ -172,13 +172,30 @@ describe('SeatStep', () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('shows a retry message when the hold fails for another reason', async () => {
-    vi.spyOn(clientApi, 'post').mockRejectedValue(new ApiClientError(0, 'INTERNAL', 'offline'));
+  it.each([
+    ['500', new ApiClientError(500, 'INTERNAL', 'Something went wrong')],
+    ['network', new TypeError('Failed to fetch')],
+  ])('on a %s error says the system failed and keeps confirm usable', async (_name, err) => {
+    vi.spyOn(clientApi, 'post').mockRejectedValue(err);
     renderStep(2);
     await pickA1A2();
     await userEvent.click(confirmButton());
-    expect(screen.getByRole('alert')).toHaveTextContent('ล็อกที่นั่งไม่สำเร็จ');
+    expect(screen.getByRole('alert')).toHaveTextContent('ระบบขัดข้อง ลองใหม่อีกครั้ง');
     expect(confirmButton()).toBeEnabled();
+    expect(screen.getByText('เลือกแล้ว 2/2 · A1, A2')).toBeInTheDocument();
+  });
+
+  it('sends one hold request however fast confirm is tapped', async () => {
+    const post = vi.spyOn(clientApi, 'post').mockReturnValue(new Promise(() => {}));
+    renderStep(2);
+    await pickA1A2();
+    const button = confirmButton();
+    act(() => {
+      button.click();
+      button.click();
+      button.click();
+    });
+    expect(post).toHaveBeenCalledTimes(1);
   });
 
   it('updates seats live and drops a picked seat someone else just took', async () => {
