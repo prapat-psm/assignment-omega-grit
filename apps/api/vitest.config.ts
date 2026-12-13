@@ -15,7 +15,7 @@ export default defineConfig({
       // (docker compose up api, pnpm db:migrate / db:seed). seed-guard.test.ts spawns the seed CLI.
       exclude: ['src/db/schema.ts', 'src/index.ts', 'src/cli/**'],
       reporter: ['text', 'json-summary', ['lcov', { projectRoot: '../..' }]],
-      thresholds: { functions: 80 },
+      thresholds: { functions: 95, branches: 90 },
     },
   },
 });
