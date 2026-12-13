@@ -122,7 +122,40 @@ describe('stream keep-alive', () => {
     await reader.cancel();
     await new Promise((r) => setTimeout(r, 20));
 
-    expect(notifier.subscribe).toHaveBeenCalledWith(event.id, expect.any(Function));
+    expect(notifier.subscribe).toHaveBeenCalledWith(
+      event.id,
+      expect.any(Function),
+      expect.any(Function),
+    );
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+});
+
+describe('stream after a demo reset', () => {
+  it('sends a `reset` event and ends, so the browser reconnects under the new event id', async () => {
+    const { event } = await vipSeats(db);
+    const unsubscribe = vi.fn();
+    let onReset: (() => void) | undefined;
+    const notifier = {
+      notify: async () => {},
+      notifyReset: async () => {},
+      subscribe: vi.fn(async (_id: string, _listener: unknown, reset?: () => void) => {
+        onReset = reset;
+        return unsubscribe;
+      }),
+    };
+
+    const res = await streamRoutes(db, notifier).request(`/events/${event.slug}/stream`);
+    const reader = res.body!.getReader();
+    onReset!();
+    let text = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      text += new TextDecoder().decode(value);
+    }
+
+    expect(text).toContain('event: reset');
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 });

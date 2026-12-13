@@ -41,7 +41,7 @@ export function createApp(deps: AppDeps) {
   app.route('/', holdRoutes(deps.db, deps.notifier));
   app.route('/', bookingRoutes(deps.db, deps.notifier));
   app.route('/', streamRoutes(deps.db, deps.notifier));
-  app.route('/', adminRoutes(deps.db, deps.adminToken));
+  app.route('/', adminRoutes(deps.db, deps.adminToken, deps.notifier));
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
   return app;
