@@ -6,7 +6,7 @@ import { seatStatusSql } from './seats';
 
 type EventRow = typeof events.$inferSelect;
 
-function toSummary(row: EventRow, minPriceSatang: number): EventSummary {
+export function toSummary(row: EventRow, minPriceSatang: number): EventSummary {
   return {
     id: row.id,
     slug: row.slug,
