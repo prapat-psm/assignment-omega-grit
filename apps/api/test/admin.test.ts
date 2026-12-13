@@ -20,7 +20,7 @@ beforeAll(async () => {
     db,
     sql: t.sql,
     adminToken: ADMIN_TOKEN,
-    notifier: { notify: async () => {}, subscribe: () => () => {} },
+    notifier: { notify: async () => {}, subscribe: async () => () => {} },
   };
 });
 afterAll(closeTestDb);

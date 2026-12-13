@@ -36,7 +36,7 @@ describe('startHoldSweeper', () => {
     const notify = vi.fn(async (change: SeatChangeEvent) => {
       notified.push(change);
     });
-    const stop = startHoldSweeper(db, { notify, subscribe: () => () => {} }, 30_000);
+    const stop = startHoldSweeper(db, { notify, subscribe: async () => () => {} }, 30_000);
 
     vi.advanceTimersByTime(29_999);
     expect(notify).not.toHaveBeenCalled();
@@ -53,7 +53,7 @@ describe('startHoldSweeper', () => {
   it('does nothing after stop()', async () => {
     await expiredHold();
     const notify = vi.fn(async () => {});
-    startHoldSweeper(db, { notify, subscribe: () => () => {} }, 30_000)();
+    startHoldSweeper(db, { notify, subscribe: async () => () => {} }, 30_000)();
 
     vi.advanceTimersByTime(60_000);
 
@@ -70,7 +70,7 @@ describe('startHoldSweeper', () => {
     });
     const stop = startHoldSweeper(
       brokenDb,
-      { notify: async () => {}, subscribe: () => () => {} },
+      { notify: async () => {}, subscribe: async () => () => {} },
       30_000,
     );
 
