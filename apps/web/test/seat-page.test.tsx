@@ -13,6 +13,9 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NEXT_NOT_FOUND');
   },
+  redirect: (url: string) => {
+    throw new Error(`NEXT_REDIRECT ${url}`);
+  },
 }));
 
 // Drive the realtime hook by hand: grab the callbacks the page gives it.
@@ -90,6 +93,29 @@ describe('seat page (/events/[slug]/zones/[zoneId])', () => {
   ])('turns an API %s into the not-found page', async (_name, err) => {
     vi.spyOn(serverApi, 'get').mockRejectedValue(err);
     await expect(SeatPage(props('nope'))).rejects.toThrow('NEXT_NOT_FOUND');
+  });
+
+  it.each(['0', 'abc', '9', undefined])(
+    'sends ?qty=%s back to the event page to pick again',
+    async (qty) => {
+      vi.spyOn(serverApi, 'get').mockImplementation(
+        async (path) => (path.endsWith('/seats') ? SEATS : EVENT) as never,
+      );
+      await expect(SeatPage(props(VIP.id, qty))).rejects.toThrow(
+        `NEXT_REDIRECT /events/${EVENT.slug}`,
+      );
+    },
+  );
+
+  it('sends a qty bigger than the seats left back to the event page', async () => {
+    const event = {
+      ...EVENT,
+      zones: EVENT.zones.map((z) => (z.id === VIP.id ? { ...z, availableSeats: 1 } : z)),
+    };
+    vi.spyOn(serverApi, 'get').mockImplementation(
+      async (path) => (path.endsWith('/seats') ? SEATS : event) as never,
+    );
+    await expect(SeatPage(props(VIP.id, '2'))).rejects.toThrow('NEXT_REDIRECT');
   });
 
   it('lets other API errors reach error.tsx', async () => {
