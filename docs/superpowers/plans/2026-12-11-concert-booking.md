@@ -234,7 +234,7 @@ apps/web/test/*.test.tsx   apps/web/e2e/booking.spec.ts   apps/web/Dockerfile
 **Interfaces:**
 - Produces:
   - `<SeatMap seats qty selected onToggle>`: grid grouped by `rowLabel`, row label on the left, buttons ≥ 32 px, horizontal scroll when wide, `aria-label="แถว A ที่นั่ง 5 ว่าง"`; only `available` seats toggle; cannot select more than `qty`.
-  - `useSeatStream(slug, onChange: (e: SeatChangeEvent) => void, refetch: () => void)`: `EventSource('/api/events/${slug}/stream')`; on `error` closes and falls back to calling `refetch` every 5 s.
+  - `useSeatStream(slug, onChange: (e: SeatChangeEvent) => void, refetch: () => void)`: `EventSource('/api/events/${slug}/stream')`; on `error` closes and falls back to calling `refetch` every 5 s. On every `open` after the first (EventSource reconnected), call `refetch` once: NOTIFYs sent while the connection was down are lost (coach PR #18).
   - Page flow: initial seats from server; local selection; realtime update removes a selected seat that became held/booked + toast "ที่นั่ง A5 เพิ่งถูกจอง"; StickyBar "ยืนยัน N ที่นั่ง ฿xx,xxx" enabled when selection === qty → `clientApi.post('/holds')` → `router.push('/checkout/'+holdId)`; 409 → toast + refetch seats + drop unavailable from selection.
 - [ ] **Step 1: Write failing tests:** with qty 2, clicking 3 available seats leaves 2 selected; booked seat click does nothing; legend shows ว่าง/จองแล้ว/กำลังถูกจอง/ที่เลือก. `useSeatStream`: mocked `EventSource` emitting `error` triggers `refetch` after 5 s (fake timers).
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS.
