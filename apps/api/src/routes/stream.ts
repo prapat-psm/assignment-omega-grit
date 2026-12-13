@@ -35,6 +35,9 @@ export function streamRoutes(db: DrizzleDb, notifier: Notifier, pingEveryMs = PI
     // streamSSE sets Content-Type and Cache-Control: no-cache; this stops nginx buffering.
     c.header('X-Accel-Buffering', 'no');
     const res = streamSSE(c, async (stream) => {
+      // Node sends the headers only with the first chunk: write one now, or the browser's
+      // EventSource stays "connecting" (and the page says "polling") until the first ping.
+      void stream.write(': connected\n\n');
       // stream.write() swallows write errors itself (hono utils/stream), so no rejection to catch.
       send = (change) => void stream.writeSSE({ event: 'seat', data: JSON.stringify(change) });
       const ping = setInterval(() => void stream.write(': ping\n\n'), pingEveryMs);
