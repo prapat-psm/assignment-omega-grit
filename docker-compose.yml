@@ -35,5 +35,21 @@ services:
     ports:
       - '127.0.0.1:4000:4000'
 
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        # Baked into the /api rewrite at build time (next.config.ts), so it is a build arg too.
+        API_URL: http://api:4000
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      # Server components call the api directly over the compose network.
+      API_URL: http://api:4000
+    ports:
+      - '127.0.0.1:3000:3000'
+
 volumes:
   pgdata:
