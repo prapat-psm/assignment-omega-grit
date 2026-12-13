@@ -11,8 +11,9 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       // Declarative table definitions: Drizzle only calls their FK lambdas inside drizzle-kit.
-      // src/index.ts: process entry (env, migrate, listen); smoke-tested by running `pnpm start`.
-      exclude: ['src/db/schema.ts', 'src/index.ts'],
+      // src/index.ts, src/cli: process entries (env, migrate, listen); smoke-tested by running them
+      // (docker compose up api, pnpm db:migrate / db:seed). seed-guard.test.ts spawns the seed CLI.
+      exclude: ['src/db/schema.ts', 'src/index.ts', 'src/cli/**'],
       reporter: ['text', 'json-summary', ['lcov', { projectRoot: '../..' }]],
       thresholds: { functions: 80 },
     },
