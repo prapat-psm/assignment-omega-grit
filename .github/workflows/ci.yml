@@ -142,11 +142,13 @@ jobs:
       - name: Docker logs
         if: failure()
         run: docker compose logs --no-color --tail 200
+      # Always, not only on failure: the report holds a video and final screenshot of every
+      # test, the proof that the run really went through the app on a phone screen.
       - uses: actions/upload-artifact@v7
-        if: failure()
+        if: ${{ !cancelled() }}
         with:
           name: playwright-report
           path: |
             apps/web/playwright-report
             apps/web/test-results
-          retention-days: 7
+          retention-days: 14
