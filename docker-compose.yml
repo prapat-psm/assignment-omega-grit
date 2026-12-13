@@ -19,5 +19,21 @@ services:
       timeout: 5s
       retries: 10
 
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://booking:booking@postgres:5432/booking
+      # Set ADMIN_TOKEN (16+ chars) in .env or the shell; empty ➝ the api exits naming it.
+      # Not `:?`: that would also break `docker compose up -d postgres` without a token.
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      PORT: 4000
+    ports:
+      - '127.0.0.1:4000:4000'
+
 volumes:
   pgdata:
