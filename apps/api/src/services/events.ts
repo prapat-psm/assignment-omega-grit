@@ -75,3 +75,13 @@ export async function findZoneInEvent(
     .limit(1);
   return row !== undefined;
 }
+
+/** The event's id for a slug, or null. Used by the seat stream to pick what to listen to. */
+export async function findEventIdBySlug(db: DrizzleDb, slug: string): Promise<string | null> {
+  const [row] = await db
+    .select({ id: events.id })
+    .from(events)
+    .where(eq(events.slug, slug))
+    .limit(1);
+  return row?.id ?? null;
+}
