@@ -73,7 +73,13 @@ function seatsUnavailable(unavailableSeatIds: string[]) {
   });
 }
 
-/** The hold, or 404 if it never existed (or was released), or 410 once it has expired. */
+/**
+ * The active hold, or:
+ * - 410 HOLD_EXPIRED: it expired and the sweeper has not deleted its rows yet
+ * - 404 NOT_FOUND: never existed, released, or expired and already swept (within 30 s)
+ * We keep no tombstone, so clients must treat 404 and 410 the same way: "this hold is gone,
+ * pick seats again". POST /bookings (Task 5) answers 410 for both cases.
+ */
 export async function getHold(db: DrizzleDb, holdId: string, now = new Date()): Promise<Hold> {
   const hold = await readHold(db, holdId, now);
   if (!hold) throw new ApiError(404, 'NOT_FOUND', 'Hold not found');

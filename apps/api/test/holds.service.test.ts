@@ -115,6 +115,25 @@ describe('getHold', () => {
   });
 });
 
+describe('getHold after the sweeper', () => {
+  it('turns 410 into 404 once the expired rows are swept: clients treat both as "hold is gone"', async () => {
+    const { event, vip, free } = await vipSeats(db);
+    const old = await createHold(
+      db,
+      { eventId: event.id, zoneId: vip.id, seatIds: [free[0]!.id] },
+      minutesAgo(11),
+    );
+    expect(await rejection(getHold(db, old.holdId))).toMatchObject({ status: 410 });
+
+    await sweepExpiredHolds(db);
+
+    expect(await rejection(getHold(db, old.holdId))).toMatchObject({
+      status: 404,
+      code: 'NOT_FOUND',
+    });
+  });
+});
+
 describe('releaseHold', () => {
   it('deletes the hold, returns its seats, and returns null the second time', async () => {
     const { event, vip, free } = await vipSeats(db);
