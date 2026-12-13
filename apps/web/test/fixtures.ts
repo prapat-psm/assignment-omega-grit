@@ -1,4 +1,4 @@
-import type { EventDetail, ZoneWithAvailability } from '@omega/shared';
+import type { EventDetail, Seat, SeatStatus, ZoneWithAvailability } from '@omega/shared';
 
 export const zone = (over: Partial<ZoneWithAvailability> = {}): ZoneWithAvailability => ({
   id: '00000000-0000-4000-8000-000000000001',
@@ -43,3 +43,18 @@ export const EVENT: EventDetail = {
   description: 'คอนเสิร์ตเต็มรูปแบบครั้งแรกในไทย',
   zones: ZONES,
 };
+
+/** Two rows of seats; A3 is booked, B1 is held by someone else. */
+export const SEATS: Seat[] = [
+  ['A', 1, 'available'],
+  ['A', 2, 'available'],
+  ['A', 3, 'booked'],
+  ['A', 4, 'available'],
+  ['B', 1, 'held'],
+  ['B', 2, 'available'],
+].map(([rowLabel, number, status], i) => ({
+  id: `00000000-0000-4000-8000-00000000a${String(i + 1).padStart(3, '0')}`,
+  rowLabel: rowLabel as string,
+  number: number as number,
+  status: status as SeatStatus,
+}));
