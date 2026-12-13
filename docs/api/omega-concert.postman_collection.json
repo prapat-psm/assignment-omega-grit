@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Omega Concert API",
-    "description": "API จองบัตรคอนเสิร์ต ครบทุก endpoint ที่มีตอนนี้ (Task 3-5)\n\n**วิธีใช้**: Import ไฟล์นี้ แล้วกด Run collection หรือกดทีละ request จากบนลงล่าง request แรก ๆ เก็บ `slug`, `eventId`, `zoneId`, `seatId` ฯลฯ ไว้ใน collection variables ให้ตัวถัดไปใช้เอง แต่ละ request มี test เช็ก status และมี example response จริงให้ดู (กดชื่อ request ➝ Examples)\n\n**ก่อน Run**: `docker compose up -d postgres && pnpm --filter @omega/api db:seed && pnpm --filter @omega/api dev` (seed ใหม่ทุกครั้งเพื่อให้ที่นั่งว่างตรงกัน)\n\n**Error**: ทุกตัวตอบ `{ error: { code, message, details? } }` code = `VALIDATION` 400 · `NOT_FOUND` 404 · `SEATS_UNAVAILABLE` 409 · `HOLD_EXPIRED` 410 · `INTERNAL` 500\n\n**เงิน**: หน่วยสตางค์ทั้งหมด (`650000` = ฿6,500) · **เวลา**: ISO 8601 UTC\n\nexample ที่ชื่อลงท้าย (จำลอง) สร้างจากรูปแบบ error จริงของโค้ด เพราะสั่งให้เกิดตอนเรียกไม่ได้ (เช่น DB ล่ม)",
+    "description": "API จองบัตรคอนเสิร์ต ครบทุก endpoint ที่มีตอนนี้ (Task 3-6)\n\n**วิธีใช้**: Import ไฟล์นี้ แล้วกด Run collection หรือกดทีละ request จากบนลงล่าง request แรก ๆ เก็บ `slug`, `eventId`, `zoneId`, `seatId` ฯลฯ ไว้ใน collection variables ให้ตัวถัดไปใช้เอง แต่ละ request มี test เช็ก status และมี example response จริงให้ดู (กดชื่อ request ➝ Examples)\n\n**ก่อน Run**: `docker compose up -d postgres && pnpm --filter @omega/api db:seed && pnpm --filter @omega/api dev` (seed ใหม่ทุกครั้งเพื่อให้ที่นั่งว่างตรงกัน)\n\n**Error**: ทุกตัวตอบ `{ error: { code, message, details? } }` code = `VALIDATION` 400 · `UNAUTHORIZED` 401 · `NOT_FOUND` 404 · `SEATS_UNAVAILABLE` 409 · `HOLD_EXPIRED` 410 · `INTERNAL` 500\n\n**เงิน**: หน่วยสตางค์ทั้งหมด (`650000` = ฿6,500) · **เวลา**: ISO 8601 UTC\n\nexample ที่ชื่อลงท้าย (จำลอง) สร้างจากรูปแบบ error จริงของโค้ด เพราะสั่งให้เกิดตอนเรียกไม่ได้ (เช่น DB ล่ม)\n\n**Admin**: ตั้ง collection variable `adminToken` ให้ตรงกับ `ADMIN_TOKEN` ของ api (ค่าเริ่มต้นตรงกับ `.env.example`) · folder Admin อยู่ท้ายสุดเพราะ reset ล้างข้อมูลทั้งหมดแล้ว seed ใหม่\n\n**Realtime**: `GET /events/:slug/stream` เป็น SSE ที่ไม่ปิดเอง ถ้า Run collection แล้วค้างที่ request นี้ ให้กด Cancel หรือข้ามมันใน Runner แล้วลองกดเดี่ยว ๆ แทน",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -52,6 +52,10 @@
     {
       "key": "bookingCode",
       "value": ""
+    },
+    {
+      "key": "adminToken",
+      "value": "change-me-to-a-long-random-string"
     }
   ],
   "item": [
@@ -1981,6 +1985,280 @@
                 }
               ],
               "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Booking not found\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Realtime",
+      "item": [
+        {
+          "name": "GET /events/:slug/stream",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{slug}}/stream",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{slug}}", "stream"]
+            },
+            "description": "สตรีมสถานะที่นั่งแบบ realtime (Server-Sent Events) ➝ 200 `text/event-stream`\n\nทุกครั้งที่ที่นั่งของงานนี้เปลี่ยน (hold / ปล่อย / จอง / hold หมดอายุ) จะส่ง `event: seat` + `data: SeatChangeEvent` `{ eventId, seatIds, status }`\n\nมี `: ping` ทุก 15 วินาทีกันการเชื่อมต่อหลุด · header `Cache-Control: no-cache`, `X-Accel-Buffering: no`\n\nลองดู: เปิด request นี้ค้างไว้ แล้วไปกด `POST /holds` ในอีกแท็บ จะเห็น event โผล่มา\n\nconnection ไม่ปิดเอง ใน Runner ให้กด Cancel"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('is an event stream', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/event-stream'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /events/:slug/stream",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/{{slug}}/stream",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "{{slug}}", "stream"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "text",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "text/event-stream"
+                },
+                {
+                  "key": "Cache-Control",
+                  "value": "no-cache"
+                },
+                {
+                  "key": "X-Accel-Buffering",
+                  "value": "no"
+                }
+              ],
+              "body": "event: seat\ndata: {\"eventId\":\"1f3679f2-ec71-4013-96b0-533f535cf470\",\"seatIds\":[\"ffca90a9-828b-4191-9a32-e554d4aeb49a\"],\"status\":\"held\"}\n\n"
+            }
+          ]
+        },
+        {
+          "name": "GET /events/:slug/stream ไม่มีงานนี้ (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/no-such-event/stream",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "no-such-event", "stream"]
+            },
+            "description": "slug ที่ไม่มี ➝ 404 `NOT_FOUND` (ตอบ JSON ปกติ ไม่เปิดสตรีม)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /events/:slug/stream ไม่มีงานนี้ (404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/no-such-event/stream",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "no-such-event", "stream"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Event not found\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "item": [
+        {
+          "name": "POST /admin/reset ไม่ส่ง token (401)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reset",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "reset"]
+            },
+            "description": "ไม่มี header `x-admin-token` ➝ 401 `UNAUTHORIZED` ข้อมูลไม่ถูกแตะ"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /admin/reset ไม่ส่ง token (401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/reset",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "reset"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"Missing or wrong admin token\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /admin/reset token ผิด (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-admin-token",
+                "value": "wrong-token-but-long-enough"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reset",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "reset"]
+            },
+            "description": "`x-admin-token` ไม่ตรงกับ `ADMIN_TOKEN` ➝ 401 `UNAUTHORIZED` (เทียบแบบ constant-time)"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 401', () => pm.response.to.have.status(401));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /admin/reset token ผิด (401)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-admin-token",
+                    "value": "wrong-token-but-long-enough"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/reset",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "reset"]
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"UNAUTHORIZED\",\n    \"message\": \"Missing or wrong admin token\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /admin/reset",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "x-admin-token",
+                "value": "{{adminToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reset",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "reset"]
+            },
+            "description": "รีเซ็ตเดโม: ล้างทุกตาราง (booking, hold) แล้ว seed 3 งานใหม่ ➝ 200 `{ ok: true }`\n\nต้องส่ง header `x-admin-token: {{adminToken}}`\n\nหลัง reset ค่า id ใน collection variables เก่าใช้ไม่ได้แล้ว ให้ Run ใหม่ตั้งแต่ต้น"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('ok is true', () => pm.expect(pm.response.json().ok).to.eql(true));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /admin/reset",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "x-admin-token",
+                    "value": "{{adminToken}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/admin/reset",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["admin", "reset"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"ok\": true\n}"
             }
           ]
         }
