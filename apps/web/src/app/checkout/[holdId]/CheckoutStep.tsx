@@ -123,7 +123,7 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
         <Button
           type="submit"
           form="contact-form"
-          className="shadow-glow"
+          className="enabled:shadow-glow"
           disabled={expired || leaving}
         >
           ถัดไป: ชำระเงิน
