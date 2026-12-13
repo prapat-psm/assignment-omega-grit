@@ -2003,7 +2003,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["events", "{{slug}}", "stream"]
             },
-            "description": "สตรีมสถานะที่นั่งแบบ realtime (Server-Sent Events) ➝ 200 `text/event-stream`\n\nทุกครั้งที่ที่นั่งของงานนี้เปลี่ยน (hold / ปล่อย / จอง / hold หมดอายุ) จะส่ง `event: seat` + `data: SeatChangeEvent` `{ eventId, seatIds, status }`\n\nมี `: ping` ทุก 15 วินาทีกันการเชื่อมต่อหลุด · header `Cache-Control: no-cache`, `X-Accel-Buffering: no`\n\nลองดู: เปิด request นี้ค้างไว้ แล้วไปกด `POST /holds` ในอีกแท็บ จะเห็น event โผล่มา\n\nconnection ไม่ปิดเอง ใน Runner ให้กด Cancel"
+            "description": "สตรีมสถานะที่นั่งแบบ realtime (Server-Sent Events) ➝ 200 `text/event-stream`\n\nทุกครั้งที่ที่นั่งของงานนี้เปลี่ยน (hold / ปล่อย / จอง / hold หมดอายุ) จะส่ง `event: seat` + `data: SeatChangeEvent` `{ eventId, seatIds, status }`\n\nมี `: ping` ทุก 15 วินาทีกันการเชื่อมต่อหลุด · header `Cache-Control: no-cache`, `X-Accel-Buffering: no`\n\nลองดู: เปิด request นี้ค้างไว้ แล้วไปกด `POST /holds` ในอีกแท็บ จะเห็น event โผล่มา\n\nconnection ไม่ปิดเอง ใน Runner ให้กด Cancel\n\nถ้า server ต่อ `LISTEN` กับ Postgres ไม่ได้ ➝ 500 `INTERNAL` (ไม่เปิด stream ที่เงียบตลอดไป) ให้ client ไปใช้ polling แทน"
           },
           "event": [
             {
@@ -2047,6 +2047,28 @@
                 }
               ],
               "body": "event: seat\ndata: {\"eventId\":\"1f3679f2-ec71-4013-96b0-533f535cf470\",\"seatIds\":[\"ffca90a9-828b-4191-9a32-e554d4aeb49a\"],\"status\":\"held\"}\n\n"
+            },
+            {
+              "name": "500 realtime ล่ม (จำลอง)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/events/{{slug}}/stream",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["events", "{{slug}}", "stream"]
+                }
+              },
+              "status": "Internal Server Error",
+              "code": 500,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"INTERNAL\",\n    \"message\": \"Something went wrong. Please try again.\"\n  }\n}"
             }
           ]
         },
