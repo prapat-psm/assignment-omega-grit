@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Omega Concert API",
-    "description": "API จองบัตรคอนเสิร์ต ครบทุก endpoint ที่มีตอนนี้ (Task 3-4)\n\n**วิธีใช้**: Import ไฟล์นี้ แล้วกด Run collection หรือกดทีละ request จากบนลงล่าง request แรก ๆ เก็บ `slug`, `eventId`, `zoneId`, `seatId` ฯลฯ ไว้ใน collection variables ให้ตัวถัดไปใช้เอง แต่ละ request มี test เช็ก status และมี example response จริงให้ดู (กดชื่อ request ➝ Examples)\n\n**ก่อน Run**: `docker compose up -d postgres && pnpm --filter @omega/api db:seed && pnpm --filter @omega/api dev` (seed ใหม่ทุกครั้งเพื่อให้ที่นั่งว่างตรงกัน)\n\n**Error**: ทุกตัวตอบ `{ error: { code, message, details? } }` code = `VALIDATION` 400 · `NOT_FOUND` 404 · `SEATS_UNAVAILABLE` 409 · `HOLD_EXPIRED` 410 · `INTERNAL` 500\n\n**เงิน**: หน่วยสตางค์ทั้งหมด (`650000` = ฿6,500) · **เวลา**: ISO 8601 UTC\n\nexample ที่ชื่อลงท้าย (จำลอง) สร้างจากรูปแบบ error จริงของโค้ด เพราะสั่งให้เกิดตอนเรียกไม่ได้ (เช่น DB ล่ม)",
+    "description": "API จองบัตรคอนเสิร์ต ครบทุก endpoint ที่มีตอนนี้ (Task 3-5)\n\n**วิธีใช้**: Import ไฟล์นี้ แล้วกด Run collection หรือกดทีละ request จากบนลงล่าง request แรก ๆ เก็บ `slug`, `eventId`, `zoneId`, `seatId` ฯลฯ ไว้ใน collection variables ให้ตัวถัดไปใช้เอง แต่ละ request มี test เช็ก status และมี example response จริงให้ดู (กดชื่อ request ➝ Examples)\n\n**ก่อน Run**: `docker compose up -d postgres && pnpm --filter @omega/api db:seed && pnpm --filter @omega/api dev` (seed ใหม่ทุกครั้งเพื่อให้ที่นั่งว่างตรงกัน)\n\n**Error**: ทุกตัวตอบ `{ error: { code, message, details? } }` code = `VALIDATION` 400 · `NOT_FOUND` 404 · `SEATS_UNAVAILABLE` 409 · `HOLD_EXPIRED` 410 · `INTERNAL` 500\n\n**เงิน**: หน่วยสตางค์ทั้งหมด (`650000` = ฿6,500) · **เวลา**: ISO 8601 UTC\n\nexample ที่ชื่อลงท้าย (จำลอง) สร้างจากรูปแบบ error จริงของโค้ด เพราะสั่งให้เกิดตอนเรียกไม่ได้ (เช่น DB ล่ม)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -43,6 +43,14 @@
     },
     {
       "key": "holdId",
+      "value": ""
+    },
+    {
+      "key": "bookingHoldId",
+      "value": ""
+    },
+    {
+      "key": "bookingCode",
       "value": ""
     }
   ],
@@ -1448,6 +1456,531 @@
                 }
               ],
               "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"origin\": \"string\",\n        \"code\": \"invalid_format\",\n        \"format\": \"uuid\",\n        \"pattern\": \"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/\",\n        \"path\": [],\n        \"message\": \"Invalid UUID\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "item": [
+        {
+          "name": "POST /holds สำหรับจอง (เก็บ bookingHoldId)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/holds",
+              "host": ["{{baseUrl}}"],
+              "path": ["holds"]
+            },
+            "description": "hold ใหม่ไว้ใช้จอง (ที่นั่งชุดเดียวกับใน Holds ที่ปล่อยไปแล้ว) ➝ 201 `Hold`\n\nเก็บ `bookingHoldId`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\", \"{{seatId2}}\"]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('bookingHoldId', pm.response.json().holdId);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /holds สำหรับจอง (เก็บ bookingHoldId)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/holds",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["holds"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"zoneId\": \"{{zoneId}}\",\n  \"seatIds\": [\"{{seatId}}\", \"{{seatId2}}\"]\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"holdId\": \"31fa09e1-de5c-468e-8f8f-7f84629a43f3\",\n  \"eventId\": \"1f3679f2-ec71-4013-96b0-533f535cf470\",\n  \"zoneId\": \"4cb8faf3-0b68-4ec8-91eb-7c1d90187dbe\",\n  \"seats\": [\n    {\n      \"id\": \"321ef2df-6e18-4a2b-8d3a-e310daa3ff98\",\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"id\": \"aa566dd6-60a4-4cb6-af2f-040519394509\",\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"zone\": {\n    \"name\": \"VIP\",\n    \"priceSatang\": 650000\n  },\n  \"totalSatang\": 1300000,\n  \"expiresAt\": \"2026-12-13T12:19:22.055Z\",\n  \"serverNow\": \"2026-12-13T12:09:22.055Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /bookings",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"]
+            },
+            "description": "ยืนยันการจอง (ชำระเงินจำลอง) ➝ 201 `Booking` รหัส `OMG-XXXXXX`\n\nที่นั่งใน hold กลายเป็น `booked` และ hold ถูกลบ · `paymentMethod`: `promptpay` | `card` | `mobile_banking`\n\nอีเมลและเบอร์โทรใน response ถูกปิดบางส่วนเสมอ (`emailMasked`, `phoneMasked`)\n\nhold หมดอายุ / ไม่มี / ถูกปล่อยไปแล้ว ➝ 410 `HOLD_EXPIRED` ให้กลับไปเลือกที่นั่งใหม่\n\nเก็บ `bookingCode`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json();",
+                  "pm.test('OMG- code', () => pm.expect(b.code).to.match(/^OMG-/));",
+                  "pm.test('contact is masked', () => pm.expect(b).to.not.have.property('email'));",
+                  "pm.collectionVariables.set('bookingCode', b.code);"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /bookings",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/bookings",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["bookings"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"OMG-BAKBHR\",\n  \"event\": {\n    \"id\": \"1f3679f2-ec71-4013-96b0-533f535cf470\",\n    \"slug\": \"neon-tide-live-2027\",\n    \"title\": \"NEON TIDE Live in Bangkok 2027\",\n    \"artist\": \"Neon Tide\",\n    \"venue\": \"Impact Arena, Muang Thong Thani\",\n    \"startsAt\": \"2027-01-16T12:00:00.000Z\",\n    \"posterUrl\": \"/posters/neon-tide-live-2027.svg\",\n    \"minPriceSatang\": 250000\n  },\n  \"zone\": {\n    \"name\": \"VIP\"\n  },\n  \"seats\": [\n    {\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"customerName\": \"Somchai Jaidee\",\n  \"emailMasked\": \"so***@example.com\",\n  \"phoneMasked\": \"08*****678\",\n  \"totalSatang\": 1300000,\n  \"paymentMethod\": \"promptpay\",\n  \"createdAt\": \"2026-12-13T12:09:22.064Z\"\n}"
+            },
+            {
+              "name": "410 hold หมดอายุ (จำลอง)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/bookings",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["bookings"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Gone",
+              "code": 410,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"HOLD_EXPIRED\",\n    \"message\": \"Hold has expired\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /bookings ส่งซ้ำ (200 booking เดิม)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"]
+            },
+            "description": "ส่งซ้ำด้วย hold เดิม (กดซ้ำ / retry) ➝ 200 booking เดิม รหัสเดิม ไม่สร้างใหม่",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('same code', () => pm.expect(pm.response.json().code).to.eql(pm.collectionVariables.get('bookingCode')));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /bookings ส่งซ้ำ (200 booking เดิม)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/bookings",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["bookings"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"OMG-BAKBHR\",\n  \"event\": {\n    \"id\": \"1f3679f2-ec71-4013-96b0-533f535cf470\",\n    \"slug\": \"neon-tide-live-2027\",\n    \"title\": \"NEON TIDE Live in Bangkok 2027\",\n    \"artist\": \"Neon Tide\",\n    \"venue\": \"Impact Arena, Muang Thong Thani\",\n    \"startsAt\": \"2027-01-16T12:00:00.000Z\",\n    \"posterUrl\": \"/posters/neon-tide-live-2027.svg\",\n    \"minPriceSatang\": 250000\n  },\n  \"zone\": {\n    \"name\": \"VIP\"\n  },\n  \"seats\": [\n    {\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"customerName\": \"Somchai Jaidee\",\n  \"emailMasked\": \"so***@example.com\",\n  \"phoneMasked\": \"08*****678\",\n  \"totalSatang\": 1300000,\n  \"paymentMethod\": \"promptpay\",\n  \"createdAt\": \"2026-12-13T12:09:22.064Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /bookings วิธีชำระเงินไม่รองรับ (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"]
+            },
+            "description": "body ผิด (เช่น `paymentMethod` ที่ไม่รองรับ, อีเมล/เบอร์ผิดรูปแบบ) ➝ 400 `VALIDATION`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('VALIDATION', () => pm.expect(pm.response.json().error.code).to.eql('VALIDATION'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /bookings วิธีชำระเงินไม่รองรับ (400)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/bookings",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["bookings"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"holdId\": \"{{bookingHoldId}}\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"cash\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"VALIDATION\",\n    \"message\": \"Invalid input\",\n    \"details\": [\n      {\n        \"code\": \"invalid_value\",\n        \"values\": [\n          \"promptpay\",\n          \"card\",\n          \"mobile_banking\"\n        ],\n        \"path\": [\n          \"paymentMethod\"\n        ],\n        \"message\": \"Invalid option: expected one of \\\"promptpay\\\"|\\\"card\\\"|\\\"mobile_banking\\\"\"\n      }\n    ]\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /bookings hold ไม่มีแล้ว (410)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"]
+            },
+            "description": "holdId ที่ไม่มีอยู่ (หรือหมดอายุแล้วถูกลบ) ➝ 410 `HOLD_EXPIRED`",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"holdId\": \"00000000-0000-4000-8000-000000000000\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 410', () => pm.response.to.have.status(410));",
+                  "pm.test('HOLD_EXPIRED', () => pm.expect(pm.response.json().error.code).to.eql('HOLD_EXPIRED'));"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "POST /bookings hold ไม่มีแล้ว (410)",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/bookings",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["bookings"]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"holdId\": \"00000000-0000-4000-8000-000000000000\",\n  \"customerName\": \"Somchai Jaidee\",\n  \"email\": \"somchai@example.com\",\n  \"phone\": \"0812345678\",\n  \"paymentMethod\": \"promptpay\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Gone",
+              "code": 410,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"HOLD_EXPIRED\",\n    \"message\": \"Hold has expired\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /bookings/:code",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingCode}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "{{bookingCode}}"]
+            },
+            "description": "ดู booking (หน้า e-ticket) ➝ 200 `Booking` อีเมลและเบอร์โทรถูกปิดบางส่วน"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "const b = pm.response.json();",
+                  "pm.test('masked', () => { pm.expect(b.emailMasked).to.eql('so***@example.com'); pm.expect(b.phoneMasked).to.eql('08*****678'); });"
+                ]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /bookings/:code",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/bookings/{{bookingCode}}",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["bookings", "{{bookingCode}}"]
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"code\": \"OMG-BAKBHR\",\n  \"event\": {\n    \"id\": \"1f3679f2-ec71-4013-96b0-533f535cf470\",\n    \"slug\": \"neon-tide-live-2027\",\n    \"title\": \"NEON TIDE Live in Bangkok 2027\",\n    \"artist\": \"Neon Tide\",\n    \"venue\": \"Impact Arena, Muang Thong Thani\",\n    \"startsAt\": \"2027-01-16T12:00:00.000Z\",\n    \"posterUrl\": \"/posters/neon-tide-live-2027.svg\",\n    \"minPriceSatang\": 250000\n  },\n  \"zone\": {\n    \"name\": \"VIP\"\n  },\n  \"seats\": [\n    {\n      \"rowLabel\": \"A\",\n      \"number\": 1\n    },\n    {\n      \"rowLabel\": \"A\",\n      \"number\": 2\n    }\n  ],\n  \"customerName\": \"Somchai Jaidee\",\n  \"emailMasked\": \"so***@example.com\",\n  \"phoneMasked\": \"08*****678\",\n  \"totalSatang\": 1300000,\n  \"paymentMethod\": \"promptpay\",\n  \"createdAt\": \"2026-12-13T12:09:22.064Z\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /bookings/:code ไม่มีรหัสนี้ (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/OMG-ZZZZZZ",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "OMG-ZZZZZZ"]
+            },
+            "description": "รหัสที่ไม่มี ➝ 404 `NOT_FOUND`"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test('status 404', () => pm.response.to.have.status(404));"]
+              }
+            }
+          ],
+          "response": [
+            {
+              "name": "GET /bookings/:code ไม่มีรหัสนี้ (404)",
+              "originalRequest": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/bookings/OMG-ZZZZZZ",
+                  "host": ["{{baseUrl}}"],
+                  "path": ["bookings", "OMG-ZZZZZZ"]
+                }
+              },
+              "status": "Not Found",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"message\": \"Booking not found\"\n  }\n}"
             }
           ]
         }
