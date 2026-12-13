@@ -55,9 +55,15 @@ jobs:
             2. Tests: is the behaviour really tested? Missing cases? Function coverage gaps?
             3. Design: layering (shared / helper / service / route / hook / component / page),
                naming, Server vs Client Components, data fetching, a11y, mobile-first.
-            4. Conventions: PR title type (feature, cosmetic, fix, hotfix), Thai
-               description with purpose / how it works / test results, commits split by layer
-               per docs/conventions/commits.md.
+            4. Conventions: read the rule files, do not assume. Commits and the PR title use
+               DIFFERENT type lists:
+               - Each commit message: check type AND scope against the two tables in
+                 docs/conventions/commits.md (types include test, docs, chore and ci; scopes
+                 include config). Also check one layer per commit.
+               - PR title: check against docs/conventions/pull-requests.md (feature, cosmetic,
+                 fix, hotfix, or chore / docs / ci for non-product work).
+               - Thai description with purpose / how it works / test results.
+               Only flag a convention if you can quote the rule line it breaks.
             5. Security: input validation, secrets, PII masking.
 
             Output:
@@ -71,6 +77,9 @@ jobs:
               **ต้องแก้ก่อน merge**: 🔴 items or "ไม่มี".
               **บทเรียน senior**: 1 lesson from this PR (why, not just what) + a doc link.
               **คำถามชวนคิด**: 1 question that makes Prapat reason about trade-offs.
+            Read docs/coach-lessons.md first: it records what earlier PRs already decided
+            (applied, deferred or answered, with the reason). Do not raise those points again
+            unless this PR's code contradicts the recorded decision.
             On a re-run (new commits on the same PR), read the existing review threads and
             your earlier summary first (`gh pr view --comments`). Do not repeat findings that
             were already fixed, answered or resolved; focus on the new commits. If nothing new
