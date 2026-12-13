@@ -7,7 +7,8 @@ import { parseInput } from '../lib/errors';
 import { notifySafely } from '../lib/notify';
 import { confirmBooking, getBookingByCode } from '../services/bookings';
 
-const BookingCode = z.string().min(1).max(32);
+// Codes are upper case; people may type them in lower case or paste them with spaces.
+const BookingCode = z.string().trim().toUpperCase().min(1).max(32);
 
 export function bookingRoutes(db: DrizzleDb, notifier: Notifier) {
   return new Hono()

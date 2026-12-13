@@ -198,6 +198,22 @@ describe('GET /bookings/:code', () => {
     expect(JSON.stringify(json)).not.toContain('0812345678');
   });
 
+  it('finds a booking typed in lower case with spaces around it', async () => {
+    const { hold } = await holdTwoVipSeats();
+    const created = Booking.parse(
+      await (
+        await postBooking({ holdId: hold.holdId, ...contact, paymentMethod: 'promptpay' })
+      ).json(),
+    );
+
+    const res = await app().request(
+      `/bookings/${encodeURIComponent(` ${created.code.toLowerCase()} `)}`,
+    );
+
+    expect(res.status).toBe(200);
+    expect(Booking.parse(await res.json()).code).toBe(created.code);
+  });
+
   it('answers 404 NOT_FOUND for an unknown code', async () => {
     const res = await app().request('/bookings/OMG-ZZZZZZ');
 
