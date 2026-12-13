@@ -39,6 +39,9 @@ export const freeSeats = (page: Page) => page.getByRole('button', { name: /ท�
 /** "แถว E ที่นั่ง 3 ว่าง" ➝ "แถว E ที่นั่ง 3", to find the same seat in another state. */
 export const seatName = (label: string) => label.replace(/ \S+$/, '');
 
+/** "แถว E ที่นั่ง 3" ➝ "E3", the way toasts name a seat ("ที่นั่ง E3 เพิ่งถูกจอง"). */
+export const seatCode = (name: string) => name.replace(/^แถว (\S+) ที่นั่ง (\d+)$/, '$1$2');
+
 /** Pick the first free seat and hold it; returns the seat's name. Page lands on checkout. */
 export async function holdFirstFreeSeat(page: Page): Promise<string> {
   const seat = freeSeats(page).first();
