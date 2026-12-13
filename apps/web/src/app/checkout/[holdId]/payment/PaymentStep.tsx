@@ -121,7 +121,7 @@ export function PaymentStep({ hold }: { hold: Hold }) {
       )}
       <StickyBar>
         <Button
-          className="w-full shadow-glow"
+          className="w-full enabled:shadow-glow"
           disabled={!method || expired}
           loading={paying}
           onClick={() => void pay()}
