@@ -3,8 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { ExpiredSheet } from '@/components/ExpiredSheet';
 import { MockBanner } from '@/components/MockBanner';
+import { OrderSummary } from '@/components/OrderSummary';
 import { PaymentMethodPicker } from '@/components/PaymentMethodPicker';
 import { TicketQr } from '@/components/TicketQr';
+import { HOLD } from './fixtures';
 
 describe('MockBanner', () => {
   it('says no real money is charged (DESIGN.md §5 copy)', () => {
@@ -66,5 +68,17 @@ describe('TicketQr', () => {
     const img = await screen.findByRole('img', { name: 'QR ของการจอง OMG-K7Q2MX' });
     expect(img.getAttribute('src')).toMatch(/^data:image\/svg\+xml/);
     expect(img).toHaveAttribute('data-value', `${window.location.origin}/bookings/OMG-K7Q2MX`);
+  });
+});
+
+describe('OrderSummary', () => {
+  it('shows event, zone, seats, price per seat and total', () => {
+    render(<OrderSummary hold={HOLD} />);
+    const summary = screen.getByRole('region', { name: 'สรุปรายการ' });
+    expect(summary).toHaveTextContent(HOLD.event.title);
+    expect(summary).toHaveTextContent('VIP');
+    expect(summary).toHaveTextContent('A1, A2');
+    expect(summary).toHaveTextContent('฿6,500 × 2');
+    expect(summary).toHaveTextContent('฿13,000');
   });
 });
