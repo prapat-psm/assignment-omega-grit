@@ -66,7 +66,7 @@ jobs:
         run: pnpm lint
       - name: Typecheck
         run: pnpm typecheck
-      - name: Unit tests + coverage (fails below the functions threshold in each vitest.config)
+      - name: Unit tests + coverage (fails below the thresholds in each vitest.config)
         run: pnpm test:coverage
       - name: Coverage summary
         if: always()
@@ -114,11 +114,14 @@ jobs:
         run: echo "::notice::SONAR_TOKEN is not set, SonarQube Cloud scan skipped."
 
   e2e:
-    name: e2e (Playwright, mobile)
+    name: e2e (Playwright, iPhone 13)
     needs: [detect, quality]
     if: needs.detect.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Throwaway token for this run only: the api needs one, and the tests reset the demo data with it.
+      ADMIN_TOKEN: ci-e2e-admin-token-${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -127,10 +130,13 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # Production build (next start), not next dev: the realtime tests must go through the same
+      # /api proxy as the demo, where gzip once held the seat stream back.
       - name: Start postgres + api + web
         run: docker compose up -d --build --wait
-      - name: Install Chromium
-        run: pnpm --filter @omega/web exec playwright install --with-deps chromium
+      # iPhone 13 runs on WebKit, the engine of every iPhone browser.
+      - name: Install WebKit
+        run: pnpm --filter @omega/web exec playwright install --with-deps webkit
       - name: Playwright
         run: pnpm e2e
       - name: Docker logs
@@ -140,5 +146,7 @@ jobs:
         if: failure()
         with:
           name: playwright-report
-          path: apps/web/playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
           retention-days: 7
