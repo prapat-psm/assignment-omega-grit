@@ -33,6 +33,7 @@
 
 - PR ละ 1 เป้าหมาย; ถ้า diff > ~400 บรรทัด (ไม่นับ lockfile/snapshot) ให้แตก PR
 - commit ข้างในตาม `docs/conventions/commits.md`
+- PR ที่เพิ่มหรือแก้ API (route, body, status, error) ต้องอัปเดต `docs/api/omega-concert.postman_collection.json` ใน PR เดียวกัน: 1 request ต่อ 1 เคส (สำเร็จ + error ทุกแบบ) มี test เช็ก status และ example response ที่ยิงจาก API จริง
 - Merge เข้า `develop` แบบ **Rebase and merge** เพื่อเก็บ commit แยกชั้นไว้ (squash จะรวมทุกชั้นเป็นก้อนเดียว ทำให้ revert ทีละชั้นไม่ได้)
 - Release `develop ➝ main` ใช้ **Create a merge commit**
 - ไม่ใส่ข้อความ AI co-author / "Generated with Claude Code" ใน PR
