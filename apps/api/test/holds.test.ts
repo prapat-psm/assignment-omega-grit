@@ -14,6 +14,7 @@ const recordingNotifier: Notifier = {
   notify: async (change) => {
     notified.push(change);
   },
+  notifyReset: async () => {},
   subscribe: async () => () => {},
 };
 const app = () => createApp(deps);
@@ -172,6 +173,7 @@ describe('POST /holds', () => {
       ...deps,
       notifier: {
         notify: () => Promise.reject(new Error('LISTEN connection lost')),
+        notifyReset: async () => {},
         subscribe: async () => () => {},
       },
     });

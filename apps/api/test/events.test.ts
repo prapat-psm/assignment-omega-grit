@@ -10,7 +10,11 @@ const rootVersion: string = JSON.parse(
   readFileSync(new URL('../../../package.json', import.meta.url), 'utf8'),
 ).version;
 
-const noopNotifier = { notify: async () => {}, subscribe: async () => () => {} };
+const noopNotifier = {
+  notify: async () => {},
+  notifyReset: async () => {},
+  subscribe: async () => () => {},
+};
 
 /** A db whose every call throws, like Postgres being down. Message mimics a real driver error. */
 const failingDb = new Proxy({} as DrizzleDb, {

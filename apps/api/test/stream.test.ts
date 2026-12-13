@@ -88,6 +88,7 @@ describe('stream without realtime', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const notifier = {
       notify: async () => {},
+      notifyReset: async () => {},
       subscribe: () => Promise.reject(new Error('LISTEN connection lost')),
     };
 
@@ -105,7 +106,11 @@ describe('stream keep-alive', () => {
   it('sends a `: ping` comment and unsubscribes when the client leaves', async () => {
     const { event } = await vipSeats(db);
     const unsubscribe = vi.fn();
-    const notifier = { notify: async () => {}, subscribe: vi.fn(async () => unsubscribe) };
+    const notifier = {
+      notify: async () => {},
+      notifyReset: async () => {},
+      subscribe: vi.fn(async () => unsubscribe),
+    };
     const routes = streamRoutes(db, notifier, 20);
 
     const res = await routes.request(`/events/${event.slug}/stream`);

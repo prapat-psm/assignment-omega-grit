@@ -15,6 +15,7 @@ const recordingNotifier: Notifier = {
   notify: async (change) => {
     notified.push(change);
   },
+  notifyReset: async () => {},
   subscribe: async () => () => {},
 };
 const app = () => createApp(deps);

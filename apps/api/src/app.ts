@@ -13,8 +13,17 @@ import { streamRoutes } from './routes/stream';
 /** Realtime seat updates. Production uses createPgNotifier (Postgres LISTEN/NOTIFY). */
 export interface Notifier {
   notify(change: SeatChangeEvent): Promise<void>;
-  /** Resolves once changes are flowing (rejects if they can't), with an unsubscribe function. */
-  subscribe(eventId: string, listener: (change: SeatChangeEvent) => void): Promise<() => void>;
+  /** Tell every open stream that the demo data was reset: all ids changed, reload everything. */
+  notifyReset(): Promise<void>;
+  /**
+   * Resolves once changes are flowing (rejects if they can't), with an unsubscribe function.
+   * `onReset` runs for a reset of any event, since a reset replaces every event id.
+   */
+  subscribe(
+    eventId: string,
+    listener: (change: SeatChangeEvent) => void,
+    onReset?: () => void,
+  ): Promise<() => void>;
 }
 
 export interface AppDeps {

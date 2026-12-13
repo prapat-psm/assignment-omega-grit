@@ -13,7 +13,11 @@ const url =
   process.env.DATABASE_URL_TEST ?? 'postgres://booking:booking@localhost:5432/booking_test';
 assertTestDatabase(url);
 const wide = createDb(url, { max: 20 });
-const noopNotifier = { notify: async () => {}, subscribe: async () => () => {} };
+const noopNotifier = {
+  notify: async () => {},
+  notifyReset: async () => {},
+  subscribe: async () => () => {},
+};
 const app = createApp({
   db: wide.db,
   sql: wide.sql,
