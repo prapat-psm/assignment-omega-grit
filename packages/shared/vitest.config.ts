@@ -7,7 +7,7 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.ts'],
       reporter: ['text', 'json-summary', ['lcov', { projectRoot: '../..' }]],
-      thresholds: { functions: 80 },
+      thresholds: { functions: 100, branches: 90 },
     },
   },
 });

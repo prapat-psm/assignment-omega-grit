@@ -24,7 +24,7 @@ export default defineConfig({
       ],
       exclude: ['src/app/**/{page,layout}.tsx'],
       reporter: ['text', 'json-summary', ['lcov', { projectRoot: '../..' }]],
-      thresholds: { functions: 80 },
+      thresholds: { functions: 95, branches: 90 },
     },
   },
 });
