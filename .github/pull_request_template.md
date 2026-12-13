@@ -22,6 +22,7 @@
 - [ ] `pnpm typecheck` ผ่าน
 - [ ] `pnpm test:coverage` ผ่าน: functions __ %
 - [ ] e2e (`pnpm e2e`) ผ่าน / ไม่เกี่ยว
+- [ ] Postman collection (`docs/api/`) อัปเดตทุกเคสแล้ว / ไม่ได้แตะ API
 - [ ] ลองบนมือถือ (390px) แล้ว
 
 ```
