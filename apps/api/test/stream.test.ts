@@ -58,7 +58,7 @@ describe('GET /events/:slug/stream', () => {
     const res = await app().request(`/events/${event.slug}/stream`);
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/event-stream');
-    expect(res.headers.get('cache-control')).toBe('no-cache');
+    expect(res.headers.get('cache-control')).toBe('no-cache, no-transform');
     expect(res.headers.get('x-accel-buffering')).toBe('no');
 
     const received = nextSeatEvent(res.body!);

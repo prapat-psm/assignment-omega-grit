@@ -34,7 +34,7 @@ export function streamRoutes(db: DrizzleDb, notifier: Notifier, pingEveryMs = PI
 
     // streamSSE sets Content-Type and Cache-Control: no-cache; this stops nginx buffering.
     c.header('X-Accel-Buffering', 'no');
-    return streamSSE(c, async (stream) => {
+    const res = streamSSE(c, async (stream) => {
       // stream.write() swallows write errors itself (hono utils/stream), so no rejection to catch.
       send = (change) => void stream.writeSSE({ event: 'seat', data: JSON.stringify(change) });
       const ping = setInterval(() => void stream.write(': ping\n\n'), pingEveryMs);
@@ -46,5 +46,9 @@ export function streamRoutes(db: DrizzleDb, notifier: Notifier, pingEveryMs = PI
       clearInterval(ping);
       unsubscribe();
     });
+    // no-transform: the web app's /api proxy (Next.js) gzips responses, and gzip holds events
+    // in its buffer until it fills, so the browser would get nothing in realtime.
+    res.headers.set('Cache-Control', 'no-cache, no-transform');
+    return res;
   });
 }
