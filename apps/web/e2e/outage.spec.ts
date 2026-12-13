@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { compose } from './helpers';
+import { compose, holdLastFrame } from './helpers';
 
 /*
  * API down: stop the real api container, not a mock, so this also proves the web container
  * keeps serving pages (its healthcheck doesn't depend on the api). Started again afterwards.
  */
 test.describe.configure({ mode: 'serial' });
+test.afterEach(({ page }) => holdLastFrame(page));
 test.afterAll(() => {
   compose('up', '-d', '--wait', 'api');
 });

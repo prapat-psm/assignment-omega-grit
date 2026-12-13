@@ -4,6 +4,17 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 
 const repoRoot = path.join(import.meta.dirname, '../../..');
 
+/**
+ * Record a video of every test: always in CI (the report is the proof a run really clicked
+ * through the app), locally only with E2E_VIDEO=1 since recording costs CPU.
+ */
+export const RECORD_VIDEO = Boolean(process.env.CI || process.env.E2E_VIDEO);
+
+/** A video lags the page a little: keep the last screen up for a moment so it is in the video. */
+export async function holdLastFrame(page: Page): Promise<void> {
+  if (RECORD_VIDEO) await page.waitForTimeout(1_000);
+}
+
 /** `docker compose <args>` from the repo root (the stack the tests run against). */
 export function compose(...args: string[]): string {
   return execFileSync('docker', ['compose', ...args], { cwd: repoRoot, encoding: 'utf8' });

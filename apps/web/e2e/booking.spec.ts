@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { freeSeats, holdFirstFreeSeat, resetDemo, sql, zoneUrl } from './helpers';
+import { freeSeats, holdFirstFreeSeat, holdLastFrame, resetDemo, sql, zoneUrl } from './helpers';
 
 test.beforeEach(async ({ request }) => resetDemo(request));
+test.afterEach(({ page }) => holdLastFrame(page));
 
 test('happy path: event ➝ GOLD ➝ 2 seats ➝ contact ➝ PromptPay ➝ e-ticket', async ({ page }) => {
   await page.goto('/');

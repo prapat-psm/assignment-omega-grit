@@ -1,5 +1,13 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
-import { freeSeats, resetDemo, seatCode, seatName, zoneUrl } from './helpers';
+import {
+  RECORD_VIDEO,
+  freeSeats,
+  holdLastFrame,
+  resetDemo,
+  seatCode,
+  seatName,
+  zoneUrl,
+} from './helpers';
 
 /*
  * Two phones on the same seat map. These go through the real chain the demo uses:
@@ -13,16 +21,31 @@ test.beforeEach(async ({ request }) => resetDemo(request));
 
 // Each phone is its own browser context. Close them after every test: a page left open keeps
 // its stream and reacts to the next test's reset, adding load during the timing asserts.
-let contexts: BrowserContext[] = [];
-test.afterEach(async () => {
-  await Promise.all(contexts.map((c) => c.close()));
-  contexts = [];
+// The video setting in the config only covers the built-in `page`; these contexts are made by
+// hand, so they record (and attach to the report) on their own.
+let phones: { context: BrowserContext; page: Page }[] = [];
+test.afterEach(async ({}, testInfo) => {
+  await Promise.all(phones.map(({ page }) => holdLastFrame(page)));
+  await Promise.all(phones.map(({ context }) => context.close()));
+  for (const [i, { page }] of phones.entries()) {
+    const video = await page.video()?.path();
+    if (video)
+      await testInfo.attach(`phone ${'AB'[i] ?? i}`, { path: video, contentType: 'video/webm' });
+  }
+  phones = [];
 });
 
 async function phone(browser: Browser): Promise<Page> {
-  const context = await browser.newContext();
-  contexts.push(context);
-  return context.newPage();
+  const context = await browser.newContext(
+    RECORD_VIDEO
+      ? {
+          recordVideo: { dir: test.info().outputPath('videos'), size: { width: 390, height: 664 } },
+        }
+      : {},
+  );
+  const page = await context.newPage();
+  phones.push({ context, page });
+  return page;
 }
 
 async function twoPhones(browser: Browser, url: string): Promise<[Page, Page]> {
