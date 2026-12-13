@@ -3,12 +3,14 @@ import { Hono } from 'hono';
 import type postgres from 'postgres';
 import type { DrizzleDb } from './db/client';
 import { errorHandler, notFoundHandler } from './lib/errors';
+import { adminRoutes } from './routes/admin';
 import { bookingRoutes } from './routes/bookings';
 import { eventRoutes } from './routes/events';
 import { healthRoutes } from './routes/health';
 import { holdRoutes } from './routes/holds';
+import { streamRoutes } from './routes/stream';
 
-/** Realtime seat updates. Task 6 implements it with LISTEN/NOTIFY; until then pass a no-op. */
+/** Realtime seat updates. Production uses createPgNotifier (Postgres LISTEN/NOTIFY). */
 export interface Notifier {
   notify(change: SeatChangeEvent): Promise<void>;
   subscribe(eventId: string, listener: (change: SeatChangeEvent) => void): () => void;
@@ -28,6 +30,8 @@ export function createApp(deps: AppDeps) {
   app.route('/', eventRoutes(deps.db));
   app.route('/', holdRoutes(deps.db, deps.notifier));
   app.route('/', bookingRoutes(deps.db, deps.notifier));
+  app.route('/', streamRoutes(deps.db, deps.notifier));
+  app.route('/', adminRoutes(deps.db, deps.adminToken));
   app.onError(errorHandler);
   app.notFound(notFoundHandler);
   return app;
