@@ -39,6 +39,17 @@ describe('ZoneMap', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
+  it('skips a sold-out zone when tabbing with the keyboard', async () => {
+    render(<ZoneMap zones={ZONES} onSelect={vi.fn()} />);
+    await userEvent.tab();
+    expect(zoneButton('VIP')).toHaveFocus();
+    await userEvent.tab();
+    expect(zoneButton('GOLD')).toHaveFocus();
+    await userEvent.tab();
+    expect(zoneButton('SILVER')).not.toHaveFocus();
+    expect(document.body).toHaveFocus();
+  });
+
   it('calls onSelect with the zone id when a zone is clicked', async () => {
     const onSelect = vi.fn();
     render(<ZoneMap zones={ZONES} onSelect={onSelect} />);
