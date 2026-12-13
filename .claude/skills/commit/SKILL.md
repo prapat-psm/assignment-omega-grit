@@ -18,6 +18,7 @@ Full rules: `docs/conventions/commits.md` (read it if unsure).
 6. **Pre-flight before the commits** (keeps the AI coach from finding what we could find ourselves):
    - Self review the diff (`git diff`): run the `code-review` skill/command if available, otherwise check correctness, edge cases from the plan's Review Focus, tests for every new branch, layer boundaries, input validation, PII. Fix 🔴/🟡-level findings first.
    - `pnpm verify` (= lint + typecheck + test:coverage). Coverage thresholds fail the run when function coverage drops; note the functions % for the PR.
+   - `pnpm sonar` (skill `sonar`): SonarQube with the default rules must exit 0; fix findings, never silence them.
 7. After each commit, the tree must still pass `pnpm lint && pnpm typecheck && pnpm test` (run at least once at the end; if a middle commit cannot pass alone, merge it with its neighbour instead of leaving a broken commit).
 8. Show the user `git log --oneline <base>..HEAD` and explain in short Thai why it is split that way.
 

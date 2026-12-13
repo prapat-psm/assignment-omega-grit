@@ -14,6 +14,7 @@ Full rules: `docs/conventions/pull-requests.md`. Template: `.github/pull_request
    ```bash
    git diff origin/develop...HEAD   # self code review: run the `code-review` skill/command on it if available
    pnpm verify                      # lint + typecheck + test:coverage (fails under the functions threshold)
+   pnpm sonar                       # local SonarQube, default rules (skill `sonar`); after push check the PR on SonarQube Cloud
    pnpm e2e                         # only if the PR touches web flow or api contract
    ```
    Fix every 🔴/🟡-level finding of the self review before opening the PR; the coach should only find what we missed. Never write a test result you did not run. If something was skipped, say so.
