@@ -142,6 +142,8 @@ describe('mock payment', () => {
     expect(screen.getByRole('dialog', { name: 'หมดเวลาจองที่นั่ง' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'เลือกที่นั่งใหม่' })).toHaveAttribute('href', SEAT_MAP);
     expect(router.replace).not.toHaveBeenCalled();
+    // The hold is dead: its contact data has no use left in the browser.
+    expect(loadContact(HOLD.holdId)).toBeNull();
   });
 
   it.each([
@@ -179,5 +181,6 @@ describe('mock payment', () => {
     act(() => vi.advanceTimersByTime(600_000));
     expect(screen.getByRole('dialog', { name: 'หมดเวลาจองที่นั่ง' })).toBeInTheDocument();
     expect(payButton()).toBeDisabled();
+    expect(loadContact(HOLD.holdId)).toBeNull();
   });
 });

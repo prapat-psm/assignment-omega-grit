@@ -75,7 +75,11 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
       <Countdown
         expiresAt={hold.expiresAt}
         serverNow={hold.serverNow}
-        onExpire={() => setExpired(true)}
+        onExpire={() => {
+          // The hold is dead: the typed contact data has no use left in the browser.
+          clearContact(hold.holdId);
+          setExpired(true);
+        }}
       />
       <OrderSummary hold={hold} />
       <button
