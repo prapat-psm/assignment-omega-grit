@@ -89,4 +89,32 @@ describe('createPgNotifier', () => {
     expect(log).toHaveBeenCalledWith(expect.any(String), lost);
     expect(listen).toHaveBeenCalledTimes(2);
   });
+
+  it('sends a reset to every event, not as a seat change, until unsubscribed', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const [a, b] = [crypto.randomUUID(), crypto.randomUUID()];
+    const seen: string[] = [];
+    const got: SeatChangeEvent[] = [];
+    const stopA = await notifier.subscribe(
+      a,
+      (e) => got.push(e),
+      () => seen.push(a),
+    );
+    const stopB = await notifier.subscribe(
+      b,
+      (e) => got.push(e),
+      () => seen.push(b),
+    );
+
+    await notifier.notifyReset();
+    await settle();
+    stopA();
+    await notifier.notifyReset();
+    await settle();
+
+    expect(seen).toEqual([a, b, b]);
+    expect(got).toEqual([]);
+    expect(log).not.toHaveBeenCalled();
+    stopB();
+  });
 });
