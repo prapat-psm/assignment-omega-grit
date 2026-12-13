@@ -131,6 +131,27 @@ describe('stream keep-alive', () => {
   });
 });
 
+describe('stream open', () => {
+  it('writes a first comment right away, so proxies and the browser see the stream open', async () => {
+    const { event } = await vipSeats(db);
+    const notifier = {
+      notify: async () => {},
+      notifyReset: async () => {},
+      subscribe: async () => () => {},
+    };
+    // Default 15 s ping: without a first write, Node holds the headers (and EventSource `open`)
+    // until the first ping, so the page shows "polling" for 15 s.
+    const res = await streamRoutes(db, notifier).request(`/events/${event.slug}/stream`);
+    const reader = res.body!.getReader();
+    const first = await Promise.race([
+      reader.read().then((r) => new TextDecoder().decode(r.value)),
+      new Promise<string>((r) => setTimeout(() => r('nothing within 500 ms'), 500)),
+    ]);
+    await reader.cancel();
+    expect(first).toBe(': connected\n\n');
+  });
+});
+
 describe('stream after a demo reset', () => {
   it('sends a `reset` event and ends, so the browser reconnects under the new event id', async () => {
     const { event } = await vipSeats(db);
