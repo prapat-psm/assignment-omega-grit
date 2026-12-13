@@ -62,6 +62,7 @@ export const Hold = z.object({
   holdId: z.uuid(),
   eventId: z.uuid(),
   zoneId: z.uuid(),
+  event: z.object({ slug: z.string(), title: z.string() }),
   seats: z.array(Seat.pick({ id: true, rowLabel: true, number: true })),
   zone: z.object({ name: z.string(), priceSatang: satang }),
   totalSatang: satang,

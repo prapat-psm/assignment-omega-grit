@@ -1,4 +1,11 @@
-import type { EventDetail, Seat, SeatStatus, ZoneWithAvailability } from '@omega/shared';
+import type {
+  Booking,
+  EventDetail,
+  Hold,
+  Seat,
+  SeatStatus,
+  ZoneWithAvailability,
+} from '@omega/shared';
 
 export const zone = (over: Partial<ZoneWithAvailability> = {}): ZoneWithAvailability => ({
   id: '00000000-0000-4000-8000-000000000001',
@@ -58,3 +65,44 @@ export const SEATS: Seat[] = [
   number: number as number,
   status: status as SeatStatus,
 }));
+
+const [A1, A2] = SEATS;
+
+/** VIP A1 + A2 held for 10 minutes; server clock is 12:00:00Z. */
+export const HOLD: Hold = {
+  holdId: '00000000-0000-4000-8000-0000000000b1',
+  eventId: EVENT.id,
+  zoneId: ZONES[0]!.id,
+  event: { slug: EVENT.slug, title: EVENT.title },
+  seats: [A1!, A2!].map(({ id, rowLabel, number }) => ({ id, rowLabel, number })),
+  zone: { name: ZONES[0]!.name, priceSatang: ZONES[0]!.priceSatang },
+  totalSatang: ZONES[0]!.priceSatang * 2,
+  expiresAt: '2027-01-01T12:10:00.000Z',
+  serverNow: '2027-01-01T12:00:00.000Z',
+};
+
+/** What GET /bookings/:code returns for HOLD paid with PromptPay. */
+export const BOOKING: Booking = {
+  code: 'OMG-K7Q2MX',
+  event: {
+    id: EVENT.id,
+    slug: EVENT.slug,
+    title: EVENT.title,
+    artist: EVENT.artist,
+    venue: EVENT.venue,
+    startsAt: EVENT.startsAt,
+    posterUrl: EVENT.posterUrl,
+    minPriceSatang: EVENT.minPriceSatang,
+  },
+  zone: { name: 'VIP' },
+  seats: [
+    { rowLabel: 'A', number: 1 },
+    { rowLabel: 'A', number: 2 },
+  ],
+  customerName: 'สมชาย ใจดี',
+  emailMasked: 'so***@example.com',
+  phoneMasked: '08*****678',
+  totalSatang: 1_300_000,
+  paymentMethod: 'promptpay',
+  createdAt: '2027-01-01T12:01:00.000Z',
+};

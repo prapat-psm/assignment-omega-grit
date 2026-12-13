@@ -62,6 +62,8 @@ describe('POST /holds', () => {
     expect(Math.abs(Date.parse(hold.serverNow) - Date.now())).toBeLessThan(5_000);
     expect(hold.totalSatang).toBe(1_300_000);
     expect(hold.zone).toEqual({ name: 'VIP', priceSatang: 650_000 });
+    // Checkout needs the slug to link back to the seat map, and the title for the summary.
+    expect(hold.event).toEqual({ slug: event.slug, title: event.title });
     expect(hold.seats.map((s) => s.id).sort()).toEqual([...seatIds].sort());
 
     const status = await zoneStatus(event.slug, vip.id);
