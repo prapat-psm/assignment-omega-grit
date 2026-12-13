@@ -21,13 +21,13 @@
 | # | Route | หน้าที่ | Figma frame |
 |---|---|---|---|
 | 1 | `/` | รายการ event | `1.` `1a` loading `1b` empty + desktop |
-| 2 | `/events/[slug]` | รายละเอียด + ผังโซน + จำนวนบัตร (1–6) | `2a` ยังไม่เลือกโซน `2b` เลือกแล้ว + desktop |
-| 3 | `/events/[slug]/zones/[zoneId]?qty=N` | ผังที่นั่ง + realtime | `3.` `3a` ที่นั่งถูกแย่ง `3b` กำลังล็อก + desktop |
+| 2 | `/events/[slug]` | รายละเอียด + ผังโซน + จำนวนบัตร (1–6) | `2a` ยังไม่เลือกโซน `2b` เลือกแล้ว `2c` loading + desktop |
+| 3 | `/events/[slug]/zones/[zoneId]?qty=N` | ผังที่นั่ง + realtime | `3.` `3a` ที่นั่งถูกแย่ง `3b` กำลังล็อก `3c` loading + desktop |
 | 4 | `/checkout/[holdId]` | countdown + ฟอร์มผู้จอง | `4.` `4a` กรอกผิด + <60s `4c` หมดเวลา + desktop |
 | 4b | `/checkout/[holdId]/payment` | **จ่ายเงินจำลอง** = ยืนยันที่นั่งขั้นสุดท้าย | `4b` `4b-1` กำลังชำระ `4b-2` หมดเวลา + desktop |
 | 5 | `/bookings/[code]` | สำเร็จ + e-ticket QR | `5.` + desktop |
 
-หน้าระบบ (Next.js file conventions, มีในโค้ดแล้ว)
+หน้าระบบ (Next.js file conventions, มีในโค้ดแล้ว · Figma: `0a` 404, `0b` Error)
 
 | ไฟล์ | ใช้เมื่อ | ข้อความ |
 |---|---|---|
@@ -121,10 +121,10 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 | State | ต้องมี | โค้ด / Figma |
 |---|---|---|
-| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) | `app/loading.tsx` · frame `1a` |
+| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) | `app/loading.tsx` · frame `1a`, `2c`, `3c` |
 | Empty | ข้อความ + ทางไปต่อ | frame `1b` |
-| Error | ข้อความภาษาคน + ปุ่มลองใหม่ (ห้ามโชว์ error code ดิบ) | `app/error.tsx` |
-| 404 | ข้อความ + ปุ่มกลับหน้าแรก | `app/not-found.tsx` |
+| Error | ข้อความภาษาคน + ปุ่มลองใหม่ (ห้ามโชว์ error code ดิบ) | `app/error.tsx` · frame `0b` |
+| 404 | ข้อความ + ปุ่มกลับหน้าแรก | `app/not-found.tsx` · frame `0a` |
 | 409 ที่นั่งถูกแย่ง | toast + refresh ผัง + เอาที่นั่งนั้นออกจากที่เลือก | `SeatStep.tsx` · frame `3a` |
 | 410 หมดเวลา | sheet "หมดเวลาจองที่นั่ง" + ปุ่มกลับไปเลือกใหม่ | frame `4c`, `4b-2` |
 | Pending | ปุ่ม disabled + ข้อความกำลังทำ, กันกดซ้ำ (`Button loading`) | frame `3b`, `4b-1` |
@@ -139,10 +139,14 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 ## 9. Figma board
 
-- ใช้หน้า **"new one"** เท่านั้น แต่ละหน้าอยู่ **1 แถว** เรียงซ้ายไปขวา: มือถือ default → state ต่างๆ → desktop 1280
+- ใช้หน้า **"new one"** เท่านั้น แต่ละหน้าอยู่ **1 แถว** (1 Section) เรียงซ้ายไปขวา: มือถือ default → state ต่างๆ → desktop 1280
+- Section จากบนลงล่าง: `0 · System pages` · `1 · รายการคอนเสิร์ต` · `2 · เลือกโซนและจำนวนบัตร` · `3 · ผังที่นั่ง` · `4 · กรอกข้อมูลผู้จอง` · `4b · ชำระเงินจำลอง` · `5 · จองสำเร็จ` · `Design system`
 - ชื่อ frame: `{หน้า}{state}. {ชื่อ state} — {ชื่อหน้า}` เช่น `3a. State: ที่นั่ง E6 เพิ่งถูกจอง — Seat Map`
 - ห้ามใส่ปุ่มสลับ state หรือป้าย `State:` ไว้ในหน้าจอ ให้แยกเป็น frame ของแต่ละ state
 - Frame "Design Tokens", "Typography Scale", "Component Sheet" ต้องตรงกับ `globals.css` และตาราง §4
+- Variables: collection **Omega tokens** (สี 15 + radius 4) ชื่อและค่าตรงกับ `@theme` มี code syntax `var(--color-…)` ถ้าแก้ token ต้องแก้ทั้ง `globals.css` และ collection นี้
+- Component จริงใน Figma: **Seat** (`state` = available / selected / held / booked / focus) = `SeatButton` / `SeatGlyph` ในโค้ด
+- ข้อจำกัดตอนนี้: layer ในหน้าจอยังเป็นภาพวาด ยังไม่ได้ผูก variable และยังไม่ใช่ instance ของ Seat
 
 ## 10. วิธีทำงานของ AI ในโปรเจกต์นี้
 
