@@ -11,6 +11,9 @@ export const PING_EVERY_MS = 15_000;
 /**
  * Server-Sent Events: one `seat` event per seat change of this event.
  * The `: ping` comment keeps proxies from closing an idle connection.
+ * After a demo reset it sends one `reset` event and ends the stream: the event id this stream
+ * listens to no longer exists, so the browser reconnects (EventSource does it by itself) and
+ * subscribes again under the new id.
  */
 export function streamRoutes(db: DrizzleDb, notifier: Notifier, pingEveryMs = PING_EVERY_MS) {
   return new Hono().get('/events/:slug/stream', async (c) => {
@@ -22,7 +25,12 @@ export function streamRoutes(db: DrizzleDb, notifier: Notifier, pingEveryMs = PI
     // streamSSE runs its callback synchronously up to the first await, so `send` is set
     // before any NOTIFY (always a later tick) can reach this listener.
     let send: ((change: SeatChangeEvent) => void) | undefined;
-    const unsubscribe = await notifier.subscribe(eventId, (change) => send?.(change));
+    let reset: (() => void) | undefined;
+    const unsubscribe = await notifier.subscribe(
+      eventId,
+      (change) => send?.(change),
+      () => reset?.(),
+    );
 
     // streamSSE sets Content-Type and Cache-Control: no-cache; this stops nginx buffering.
     c.header('X-Accel-Buffering', 'no');
@@ -30,8 +38,11 @@ export function streamRoutes(db: DrizzleDb, notifier: Notifier, pingEveryMs = PI
       // stream.write() swallows write errors itself (hono utils/stream), so no rejection to catch.
       send = (change) => void stream.writeSSE({ event: 'seat', data: JSON.stringify(change) });
       const ping = setInterval(() => void stream.write(': ping\n\n'), pingEveryMs);
-      // Keep the response open until the client goes away, then clean up.
-      await new Promise<void>((resolve) => stream.onAbort(resolve));
+      // Keep the response open until the client goes away or the data is reset, then clean up.
+      await new Promise<void>((resolve) => {
+        stream.onAbort(resolve);
+        reset = () => void stream.writeSSE({ event: 'reset', data: '{}' }).then(resolve);
+      });
       clearInterval(ping);
       unsubscribe();
     });

@@ -1,6 +1,6 @@
 import { ApiErrorBody } from '@omega/shared';
 import { count } from 'drizzle-orm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, type AppDeps } from '../src/app';
 import type { DrizzleDb } from '../src/db/client';
 import { bookings } from '../src/db/schema';
@@ -12,6 +12,7 @@ const ADMIN_TOKEN = 'test-admin-token-0123';
 let db: DrizzleDb;
 let deps: AppDeps;
 const app = () => createApp(deps);
+const notifyReset = vi.fn(async () => {});
 
 beforeAll(async () => {
   const t = await getTestDb();
@@ -20,15 +21,15 @@ beforeAll(async () => {
     db,
     sql: t.sql,
     adminToken: ADMIN_TOKEN,
-    notifier: {
-      notify: async () => {},
-      notifyReset: async () => {},
-      subscribe: async () => () => {},
-    },
+    notifier: { notify: async () => {}, notifyReset, subscribe: async () => () => {} },
   };
 });
 afterAll(closeTestDb);
 beforeEach(() => resetDb(db));
+afterEach(() => {
+  notifyReset.mockReset();
+  vi.restoreAllMocks();
+});
 
 function reset(headers: Record<string, string> = {}) {
   return app().request('/admin/reset', { method: 'POST', headers });
@@ -52,6 +53,7 @@ describe('POST /admin/reset', () => {
     expect(res.status).toBe(401);
     expect(ApiErrorBody.parse(await res.json()).error.code).toBe('UNAUTHORIZED');
     expect(await bookingCount()).toBe(before);
+    expect(notifyReset).not.toHaveBeenCalled();
   });
 
   it('reseeds with the right token: a booking made before is gone', async () => {
@@ -76,5 +78,22 @@ describe('POST /admin/reset', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true });
     expect(await bookingCount()).toBe(seeded);
+  });
+
+  it('tells open seat streams about the reset', async () => {
+    const res = await reset({ 'x-admin-token': ADMIN_TOKEN });
+
+    expect(res.status).toBe(200);
+    expect(notifyReset).toHaveBeenCalledOnce();
+  });
+
+  it('still answers 200 when the reset notify fails', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    notifyReset.mockRejectedValueOnce(new Error('LISTEN connection lost'));
+
+    const res = await reset({ 'x-admin-token': ADMIN_TOKEN });
+
+    expect(res.status).toBe(200);
+    expect(log).toHaveBeenCalledWith('[api] reset notify failed', expect.any(Error));
   });
 });
