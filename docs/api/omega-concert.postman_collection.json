@@ -2003,7 +2003,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["events", "{{slug}}", "stream"]
             },
-            "description": "สตรีมสถานะที่นั่งแบบ realtime (Server-Sent Events) ➝ 200 `text/event-stream`\n\nทุกครั้งที่ที่นั่งของงานนี้เปลี่ยน (hold / ปล่อย / จอง / hold หมดอายุ) จะส่ง `event: seat` + `data: SeatChangeEvent` `{ eventId, seatIds, status }`\n\nมี `: ping` ทุก 15 วินาทีกันการเชื่อมต่อหลุด · header `Cache-Control: no-cache`, `X-Accel-Buffering: no`\n\nลองดู: เปิด request นี้ค้างไว้ แล้วไปกด `POST /holds` ในอีกแท็บ จะเห็น event โผล่มา\n\nconnection ไม่ปิดเอง ใน Runner ให้กด Cancel\n\nถ้า server ต่อ `LISTEN` กับ Postgres ไม่ได้ ➝ 500 `INTERNAL` (ไม่เปิด stream ที่เงียบตลอดไป) ให้ client ไปใช้ polling แทน"
+            "description": "สตรีมสถานะที่นั่งแบบ realtime (Server-Sent Events) ➝ 200 `text/event-stream`\n\nทุกครั้งที่ที่นั่งของงานนี้เปลี่ยน (hold / ปล่อย / จอง / hold หมดอายุ) จะส่ง `event: seat` + `data: SeatChangeEvent` `{ eventId, seatIds, status }`\n\nมี `: ping` ทุก 15 วินาทีกันการเชื่อมต่อหลุด · header `Cache-Control: no-cache, no-transform` (กัน proxy ของเว็บ gzip จนอีเวนต์ค้าง), `X-Accel-Buffering: no`\n\nลองดู: เปิด request นี้ค้างไว้ แล้วไปกด `POST /holds` ในอีกแท็บ จะเห็น event โผล่มา\n\nconnection ไม่ปิดเอง ใน Runner ให้กด Cancel\n\nหลัง `POST /admin/reset` จะส่ง `event: reset` (`data: {}`) แล้วปิดสตรีม เพราะ id ของงานเปลี่ยนหมด browser จะต่อใหม่เองแล้วโหลดผังที่นั่งใหม่\n\nถ้า server ต่อ `LISTEN` กับ Postgres ไม่ได้ ➝ 500 `INTERNAL` (ไม่เปิด stream ที่เงียบตลอดไป) ให้ client ไปใช้ polling แทน"
           },
           "event": [
             {
@@ -2039,7 +2039,7 @@
                 },
                 {
                   "key": "Cache-Control",
-                  "value": "no-cache"
+                  "value": "no-cache, no-transform"
                 },
                 {
                   "key": "X-Accel-Buffering",
@@ -2240,7 +2240,7 @@
               "host": ["{{baseUrl}}"],
               "path": ["admin", "reset"]
             },
-            "description": "รีเซ็ตเดโม: ล้างทุกตาราง (booking, hold) แล้ว seed 3 งานใหม่ ➝ 200 `{ ok: true }`\n\nต้องส่ง header `x-admin-token: {{adminToken}}`\n\nหลัง reset ค่า id ใน collection variables เก่าใช้ไม่ได้แล้ว ให้ Run ใหม่ตั้งแต่ต้น"
+            "description": "รีเซ็ตเดโม: ล้างทุกตาราง (booking, hold) แล้ว seed 3 งานใหม่ ➝ 200 `{ ok: true }`\n\nสตรีม `GET /events/:slug/stream` ที่เปิดค้างอยู่จะได้ `event: reset` แล้วปิด ให้หน้าเว็บโหลดใหม่\n\nต้องส่ง header `x-admin-token: {{adminToken}}`\n\nหลัง reset ค่า id ใน collection variables เก่าใช้ไม่ได้แล้ว ให้ Run ใหม่ตั้งแต่ต้น"
           },
           "event": [
             {
