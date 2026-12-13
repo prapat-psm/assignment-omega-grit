@@ -31,6 +31,14 @@ export function streamRoutes(db: DrizzleDb, notifier: Notifier, pingEveryMs = PI
       (change) => send?.(change),
       () => reset?.(),
     );
+    // The client may leave while LISTEN is still being set up, before onAbort below exists:
+    // release the listener on that path too (unsubscribe is safe to call twice).
+    const signal = c.req.raw.signal;
+    if (signal.aborted) {
+      unsubscribe();
+      return c.body(null, 204);
+    }
+    signal.addEventListener('abort', unsubscribe, { once: true });
 
     // streamSSE sets Content-Type and Cache-Control: no-cache; this stops nginx buffering.
     c.header('X-Accel-Buffering', 'no');
