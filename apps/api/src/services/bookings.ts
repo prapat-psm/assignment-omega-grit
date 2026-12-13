@@ -92,9 +92,10 @@ async function bookHold(tx: Tx, input: CreateBookingRequest, now: Date) {
     if (winner) return { code: winner, created: false, seatIds: [] };
     throw holdExpired();
   }
-  if (held.length < pending.length || first.expiresAt.getTime() <= now.getTime()) {
-    throw holdExpired();
-  }
+  // All seats or none: a hold's rows are deleted together (release, booking), except when it
+  // has expired (sweeper, or createHold taking one of its seats). So a hold that lost a seat
+  // is always an expired one, and this check rejects it.
+  if (first.expiresAt.getTime() <= now.getTime()) throw holdExpired();
 
   const inserted = await insertBooking(tx, {
     eventId: first.eventId,

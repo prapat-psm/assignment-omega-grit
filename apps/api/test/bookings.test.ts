@@ -144,6 +144,25 @@ describe('POST /bookings', () => {
     expect(notified).toEqual([]);
   });
 
+  it('answers 410 when an expired hold lost a seat to someone else: all seats or none', async () => {
+    const { event, vip, seatIds, hold } = await holdTwoVipSeats(minutesAgo(11));
+    // createHold clears expired holds on the seats it takes, so the old hold keeps only 1 row.
+    const other = await createHold(db, {
+      eventId: event.id,
+      zoneId: vip.id,
+      seatIds: [seatIds[0]!],
+    });
+    const before = await bookingCount();
+
+    const res = await postBooking({ holdId: hold.holdId, ...contact, paymentMethod: 'promptpay' });
+
+    expect(res.status).toBe(410);
+    expect((await errorOf(res)).code).toBe('HOLD_EXPIRED');
+    expect(await bookingCount()).toBe(before);
+    const rows = await db.select().from(seatHolds).where(eq(seatHolds.holdId, other.holdId));
+    expect(rows.map((r) => r.seatId)).toEqual([seatIds[0]]);
+  });
+
   it('answers 410 HOLD_EXPIRED for an unknown holdId', async () => {
     const res = await postBooking({
       holdId: crypto.randomUUID(),
