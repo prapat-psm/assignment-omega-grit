@@ -20,8 +20,9 @@ function parseChange(data: string): SeatChangeEvent | undefined {
  * - `error`: poll `refetch` every 5 s until the stream is back. A network blip leaves the
  *   EventSource retrying by itself; a non-200 answer (500 when realtime is down) closes it
  *   for good, so polling keeps going.
- * - `open` after the first one (a reconnect): changes sent while away were missed, so reload
- *   once and stop polling.
+ * - every `open`, the first one too: changes sent before it were missed (the server-rendered
+ *   seats are older than the subscription, a reconnect lost what happened while away), so
+ *   reload once and stop polling.
  * - `reset` (demo data wiped, every id changed): reload. The server then closes the stream and
  *   the browser reconnects under the new event id.
  * `live` says whether changes arrive in realtime right now (for the "อัปเดตสด" pill).
@@ -43,7 +44,6 @@ export function useSeatStream(
   useEffect(() => {
     const source = new EventSource(`/api/events/${encodeURIComponent(slug)}/stream`);
     let poll: ReturnType<typeof setInterval> | undefined;
-    let openedBefore = false;
 
     const stopPolling = () => {
       clearInterval(poll);
@@ -53,8 +53,7 @@ export function useSeatStream(
     source.addEventListener('open', () => {
       stopPolling();
       setLive(true);
-      if (openedBefore) refetchRef.current();
-      openedBefore = true;
+      refetchRef.current();
     });
     source.addEventListener('seat', (e) => {
       const change = parseChange((e as MessageEvent<string>).data);
