@@ -1,6 +1,6 @@
 import { formatSatang, type EventDetail, type Seat } from '@omega/shared';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { ApiClientError, serverApi } from '@/lib/api';
 import { parseQty } from '@/lib/qty';
 import { SeatStep } from './SeatStep';
@@ -30,7 +30,9 @@ export default async function SeatPage({ params, searchParams }: Props) {
   const [event, seats] = await load(slug, zoneId);
   const zone = event.zones.find((z) => z.id === zoneId);
   if (!zone) notFound();
-  const qty = parseQty((await searchParams).qty);
+  const qty = parseQty((await searchParams).qty, zone.availableSeats);
+  // Odd or stale ?qty= (0, abc, 9, more than is left): pick the zone and count again.
+  if (qty === null) redirect(`/events/${event.slug}`);
 
   return (
     <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-4 px-4 py-3">
