@@ -97,23 +97,29 @@ describe('useSeatStream', () => {
     expect(source.closed).toBe(true);
   });
 
-  it('reloads the seats once the stream reconnects, then stops polling', () => {
+  it('reloads the seats on the first open: the server-rendered seats may already be old', () => {
+    const { refetch, source } = setup();
+    source.emit('open');
+    expect(refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads the seats again when the stream reconnects, then stops polling', () => {
     const { refetch, hook, source } = setup();
     source.emit('open');
-    expect(refetch).not.toHaveBeenCalled();
 
     source.drop();
     source.emit('open');
 
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledTimes(2);
     expect(hook.result.current.live).toBe(true);
     act(() => vi.advanceTimersByTime(POLL_EVERY_MS * 3));
-    expect(refetch).toHaveBeenCalledTimes(1);
+    expect(refetch).toHaveBeenCalledTimes(2);
   });
 
   it('reloads the seats when the demo data is reset', () => {
     const { refetch, source } = setup();
     source.emit('open');
+    refetch.mockClear();
     source.emit('reset', '{}');
     expect(refetch).toHaveBeenCalledTimes(1);
   });
