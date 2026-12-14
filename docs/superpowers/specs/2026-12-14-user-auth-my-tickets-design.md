@@ -80,8 +80,12 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
   2. กรอกรหัส 6 หลัก ➝ `authClient.signIn.emailOtp({ email, otp })` ➝ ไป `safeNext(next)`
   - กัน open redirect: รับเฉพาะ path ภายใน
     ```ts
-    export const safeNext = (n?: string) =>
-      n?.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : '/me/tickets';
+    // ให้ URL parser ตัดสิน: browser ตัด tab/newline ทิ้ง ทำให้ `/\t/evil.com` กลายเป็น `//evil.com`
+    export const safeNext = (n?: string, origin = 'http://x') => {
+      if (!n?.startsWith('/')) return '/me/tickets';
+      const u = new URL(n, origin);
+      return u.origin === origin ? u.pathname + u.search : '/me/tickets';
+    };
     ```
   - form ใช้ react-hook-form + zod (ตรงกับ bullet "RHF + zod" ที่ทำแยก) schema อยู่ใน `@omega/shared`
 - หน้า `/me/tickets` (server component): อ่าน `cookies()` ส่งต่อเป็น header `Cookie` ไป `GET /me/bookings` ผ่าน `serverApi`
@@ -136,7 +140,7 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | mailer `resend`: เรียก API ด้วย body ถูก, Resend ตอบ 4xx ➝ error ไม่หลุด OTP ลง log | unit (mock fetch) |
 
 ### web (vitest + Testing Library)
-- `safeNext`: `//evil.com`, `https://evil.com`, `/\evil.com`, ค่าว่าง ➝ `/me/tickets`; `/bookings/ABC` ➝ คงเดิม
+- `safeNext`: `//evil.com`, `https://evil.com`, `/\evil.com`, `/\t/evil.com`, `/\n/evil.com`, ค่าว่าง ➝ `/me/tickets`; `/%2F/evil.com` ➝ อยู่ใน origin เดิม; `/bookings/ABC?x=1` ➝ คงเดิม
 - SignInForm: validate อีเมล/OTP ด้วย zod แสดง error ใต้ช่อง, step เปลี่ยนเมื่อส่ง OTP สำเร็จ, แสดง error เมื่อรหัสผิด
 - MyTickets: list, empty state, ลิงก์ไปแต่ละ `/bookings/[code]`
 
