@@ -35,7 +35,7 @@
 
 ## 3. วิธี Run Backend
 
-**ต้องมี:** Node 22+, pnpm 10 (`corepack enable`), Docker
+**ต้องมี:** Node 22.9+ (หรือ 24 เหมือน Dockerfile), pnpm 10 (`corepack enable`), Docker
 
 ```bash
 git clone https://github.com/prapat-psm/assignment-omega-grit.git
