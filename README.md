@@ -197,6 +197,32 @@ pnpm e2e                          # ต้องตั้ง ADMIN_TOKEN ใน 
 | api | repo นี้ | `/apps/api/railway.json` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `ADMIN_TOKEN`, `PORT=4000` |
 | web | repo นี้ | `/apps/web/railway.json` | `API_URL=http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000`, `PORT=3000` |
 
+### Environment variables
+
+ทุกตัวอยู่ใน [`.env.example`](.env.example) (มีคอมเมนต์) ในเครื่องใช้ `.env` ไฟล์เดียวที่ root ส่วน Railway ใส่ใน Variables ของแต่ละ service ห้าม commit ค่าจริง
+
+| ตัวแปร | ใช้ที่ | ต้องมี? | ตอนไหน | ในเครื่อง | Railway |
+|---|---|---|---|---|---|
+| `DATABASE_URL` | api | ✅ | runtime | `postgres://booking:booking@localhost:5432/booking` | `${{Postgres.DATABASE_URL}}` |
+| `ADMIN_TOKEN` | api, e2e | ✅ ≥16 ตัว | runtime | ค่าอะไรก็ได้ ≥16 ตัว | `openssl rand -hex 24` |
+| `PORT` | api / web | ไม่ (api 4000, web 3000) | runtime | `4000` | api `4000`, web `3000` |
+| `API_URL` | web | ✅ | **build** + runtime | `http://localhost:4000` | `http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000` |
+| `DATABASE_URL_TEST` | api tests | เฉพาะ `pnpm test` | test | `…/booking_test` | ไม่ใส่ |
+| `ALLOW_SEED` | `db:seed` | ไม่ | script | - | ไม่ใส่ |
+| `E2E_BASE_URL`, `E2E_VIDEO`, `E2E_CHROMIUM_PATH` | e2e | ไม่ | test | ดู `.env.example` | ไม่ใส่ |
+
+- `NODE_ENV`, `HOSTNAME` Dockerfile ตั้งให้แล้ว ไม่ต้องใส่
+- ชื่อใน `${{…}}` ต้องตรงชื่อ service ใน Railway (`Postgres`, `api`) ถ้า service ชื่อ `@omega/api` ค่าจะว่าง กลายเป็น `http://:4000` แล้ว web build พัง ให้เปลี่ยนชื่อ service หรือเลือก reference จาก dropdown
+
+### Error ที่เจอบ่อยตอน deploy
+
+| อาการ | สาเหตุ | แก้ |
+|---|---|---|
+| api: `Invalid or missing env: DATABASE_URL, ADMIN_TOKEN` | ยังไม่ได้ใส่ Variables | ใส่ตามตารางด้านบน |
+| api: `ECONNREFUSED 127.0.0.1:5432` | `DATABASE_URL` เป็นค่า localhost จาก `.env` | เปลี่ยนเป็น `${{Postgres.DATABASE_URL}}` |
+| web: Build failed / `Invalid or missing env: API_URL` | ไม่มี `API_URL` หรือ reference ชื่อ service ผิด | ตั้ง `API_URL` แล้ว Redeploy web |
+| web build ไม่ได้ใช้ Dockerfile | ไม่ได้ตั้ง Config-as-code | Settings ➝ Config-as-code ➝ `/apps/web/railway.json` |
+
 - `railway.json` บอก Dockerfile ที่ใช้, healthcheck (`/health` ของ api) และ watch paths (แก้ web ไม่ต้อง build api ใหม่)
 - `API_URL` เป็น build arg ด้วย Railway ส่งให้เองเพราะ `apps/web/Dockerfile` ประกาศ `ARG API_URL`
 - api ฟังทั้ง IPv4 และ IPv6 (ค่าเริ่มต้นของ Node) จึงใช้ private network ของ Railway ได้
