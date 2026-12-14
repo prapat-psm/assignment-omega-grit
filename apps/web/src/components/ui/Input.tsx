@@ -1,9 +1,9 @@
 'use client';
 
 import { clsx } from 'clsx';
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, type ComponentProps } from 'react';
 
-export type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+export type InputProps = ComponentProps<'input'> & {
   label: string;
   /** Validation message. When set, the field is marked invalid and the message is announced. */
   error?: string;
