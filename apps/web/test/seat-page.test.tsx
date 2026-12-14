@@ -1,5 +1,6 @@
 import type { Hold, SeatChangeEvent } from '@omega/shared';
 import { act, render, screen } from '@testing-library/react';
+import { Activity } from 'react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import SeatPage from '@/app/events/[slug]/zones/[zoneId]/page';
@@ -172,6 +173,29 @@ describe('SeatStep', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('ระบบขัดข้อง ลองใหม่อีกครั้ง');
     expect(confirmButton()).toBeEnabled();
     expect(screen.getByText('เลือกแล้ว 2/2 · A1, A2')).toBeInTheDocument();
+  });
+
+  // Next 16 Cache Components keeps a left page alive in <Activity mode="hidden">. Checkout's
+  // "เปลี่ยนที่นั่ง" comes back to that same instance, so a stuck "holding" state shows up again.
+  it('is ready to hold again when shown after leaving for checkout', async () => {
+    vi.spyOn(clientApi, 'post').mockResolvedValue(HOLD);
+    const ui = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <SeatStep slug={EVENT.slug} eventId={EVENT.id} zone={VIP} qty={2} initialSeats={SEATS} />
+      </Activity>
+    );
+    const { rerender } = render(ui('visible'));
+    await pickA1A2();
+    await userEvent.click(confirmButton());
+    expect(router.push).toHaveBeenCalledTimes(1);
+
+    rerender(ui('hidden'));
+    rerender(ui('visible'));
+
+    expect(confirmButton()).toHaveTextContent('ยืนยัน 2 ที่นั่ง');
+    expect(confirmButton()).toBeEnabled();
+    await userEvent.click(confirmButton());
+    expect(router.push).toHaveBeenCalledTimes(2);
   });
 
   it('sends one hold request however fast confirm is tapped', async () => {
