@@ -3,15 +3,13 @@
 import { formatSatang, type ZoneWithAvailability } from '@omega/shared';
 import { clsx } from 'clsx';
 import type { CSSProperties } from 'react';
+import { ZONE_WIDTHS } from '@/lib/zone-layout';
 
 export type ZoneMapProps = {
   zones: ZoneWithAvailability[];
   selectedId?: string;
   onSelect: (zoneId: string) => void;
 };
-
-// Front rows are narrower, back rows wider, like a theatre seen from above.
-export const ZONE_WIDTHS = ['w-3/5', 'w-4/5', 'w-full'];
 
 /** Simplified stage map: stage bar on top, one tappable block per zone (DESIGN.md §4). */
 export function ZoneMap({ zones, selectedId, onSelect }: ZoneMapProps) {
