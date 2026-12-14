@@ -139,7 +139,7 @@ async rewrites() {
 ## 11. คุณภาพ: TDD + CI + AI coach
 
 - เขียน test ก่อนโค้ด (superpowers workflow: TDD ➝ verification ➝ code review)
-- CI ทุก PR: ESLint ➝ typecheck ➝ Vitest + coverage (functions ≥ 80%) ➝ SonarQube ➝ e2e Playwright บน **WebKit iPhone 13** (Safari จริงของคนส่วนใหญ่ในไทย) ผ่าน docker compose ครบ 3 service
+- CI ทุก PR: ESLint ➝ typecheck ➝ Vitest + coverage (functions ≥ 95%, branches ≥ 90%, ตั้งใน `vitest.config.ts` แต่ละ package) ➝ SonarQube ➝ e2e Playwright บน **WebKit iPhone 13** (Safari จริงของคนส่วนใหญ่ในไทย) ผ่าน docker compose ครบ 3 service
 - e2e เก็บวิดีโอ + screenshot ทุกเทสเป็นหลักฐาน 14 วัน
 - **AI coach** (`coach-review.yml`) รีวิวทุก PR ให้ "บทเรียน senior" + "คำถามชวนคิด" แล้วบันทึกว่า apply / answer ไว้ใน [coach-lessons.md](coach-lessons.md)
 
@@ -150,7 +150,7 @@ feature/seat-map ─PR (rebase)─▶ develop (UAT) ─PR release (merge commit)
 ```
 
 - commit 1 ตัว = 1 layer (`shared`, `db`, `service`, `api-route`, `hook`, `component`, `page`) revert/cherry-pick ได้สะอาด
-- PR title มี type (`feature` / `fix` / `hotfix` / `cosmetic` / `modifier`) + คำอธิบายภาษาไทย: ทำอะไร / ทำไม / ผลเทส
+- PR title มี type (`feature` / `fix` / `hotfix` / `cosmetic`, งาน docs/CI ใช้ `docs` / `chore` / `ci`) + คำอธิบายภาษาไทย: ทำอะไร / ทำไม / ผลเทส ดู `docs/conventions/pull-requests.md`
 - ทุก PR ที่แตะ API ต้องอัปเดต Postman collection (success + ทุก error)
 - repo เป็น GitHub Free ใช้ branch protection ไม่ได้ ➝ ใช้ CI job `branch-policy` กัน PR ตรงเข้า `main` แทน
 
