@@ -64,11 +64,20 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
       ctx.addIssue({ code: 'custom', path: ['MAILER'], message: 'production requires MAILER=resend' });
   })
   ```
-- **จำกัดการส่ง OTP 2 ชั้น** (rate limit ของ Better Auth นับต่อ IP อย่างเดียว ไม่กัน email bombing ไปหาเหยื่อคนเดียว)
-  - **ต่ออีเมล: cooldown 60 วินาทีเท่านั้น** Hono middleware หน้า `POST /auth/email-otp/send-verification-otp` เก็บ Map ใน memory (api มี 1 instance) key = `email.trim().toLowerCase()` เกิน ➝ `429` ใช้กฎเดียวกันทุกอีเมล จึงไม่บอกว่าอีเมลไหนมีจริง
-  - **ต่อ IP: 5 ฉบับ/ชั่วโมง** ผ่าน `rateLimit.customRules` ของ Better Auth (กัน quota Resend หมด)
-  - ไม่ใช้โควตารายชั่วโมงต่ออีเมล เพราะคนร้ายจะล็อกเหยื่อไม่ให้ login ได้ทั้งชั่วโมง แบบนี้เหยื่อรอแค่ 60 วินาที (trade-off ที่ยอมรับ)
-  - Map ไม่โตไม่จำกัด: ทุกคำขอลบ entry ที่เกิน 60 วินาทีก่อน และจำกัดขนาด 10,000 key (เต็ม ➝ `429` ทั้งหมดจนกว่าจะ sweep)
+- **จำกัดการส่ง OTP 2 ชั้นใน middleware ตัวเดียว** หน้า `POST /auth/email-otp/send-verification-otp` (rate limit ของ Better Auth นับต่อ IP อย่างเดียว ไม่กัน email bombing ไปหาเหยื่อคนเดียว) ลำดับด่านสำคัญ:
+  ```ts
+  // 1) IP quota ➝ 2) cooldown อีเมล ➝ 3) ส่งเมล ➝ 4) จดเวลาเฉพาะคำขอที่ส่งสำเร็จ
+  if (!ipQuota.allow(ip)) return rateLimited(c); // 5 ฉบับ/ชั่วโมง ต่อ IP (กัน quota Resend)
+  const key = email.trim().toLowerCase();
+  if (now - (lastSent.get(key) ?? 0) < 60_000) return rateLimited(c); // 429 ไม่ต่อเวลา
+  await next();
+  if (c.res.ok) lastSent.set(key, now);
+  ```
+  - `429` ใช้กฎเดียวกันทุกอีเมล จึงไม่บอกว่าอีเมลไหนมีจริง และ **ไม่ต่อเวลา** (ยิงทุก 59 วินาทีก็ล็อกเหยื่อไม่ได้)
+  - ไม่ใช้โควตารายชั่วโมงต่ออีเมล เพราะคนร้ายจะล็อกเหยื่อได้ทั้งชั่วโมง แบบนี้เหยื่อรอแค่ 60 วินาที (trade-off ที่ยอมรับ)
+  - เช็ก IP ก่อนและจด Map หลังส่งสำเร็จ ➝ 1 IP เขียน Map ได้แค่ 5 key/ชั่วโมง ทำให้ Map เต็มทั้งระบบไม่ได้; ยังลบ entry เกิน 60 วินาทีทุกคำขอ และจำกัด 10,000 key เป็นด่านสุดท้าย
+  - **IP ของ client**: api ได้คำขอจาก web (Next rewrite ผ่าน private network) จึงต้องอ่าน IP จาก `x-forwarded-for` ตัวแรก (ตั้ง `advanced.ipAddress.ipAddressHeaders` ของ Better Auth ให้ตรงกัน) เชื่อ header นี้ได้เพราะ api ไม่มี public domain (ลบแล้ว) ถ้าไม่ได้ IP ➝ ใช้ key `unknown` ร่วมกัน (fail-closed) ต้องลองใน spike ว่า Railway + Next ส่ง header นี้มาจริง
+  - Map ใน memory: restart แล้ว cooldown หายเงียบ ๆ (fail-open ได้ไม่เกิน 60 วินาที ยอมรับได้); ถ้า scale เป็น 2 instance ขึ้นไป ย้ายไปตาราง Postgres ที่มี `expires_at` (นอก scope)
 
 ### 4.2 Schema (Drizzle migration ใหม่)
 - 4 ตารางของ Better Auth: `user`, `session`, `account`, `verification` (generate ด้วย `@better-auth/cli generate` แล้วย้ายเข้า `db/schema.ts`)
@@ -141,6 +150,9 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | ขอ OTP อีเมลเดิม 2 ครั้งใน 60 วินาที | ครั้งที่ 2 ได้ 429; ผ่านไป 61 วินาที (fake timers) ส่งได้ |
 | `A@x.io ` แล้วตามด้วย `a@x.io` ใน 60 วินาที | 429 (normalize แล้วเป็น key เดียวกัน) |
 | IP เดียวขอ OTP ครั้งที่ 6 ใน 1 ชั่วโมง (อีเมลต่างกัน) | 429 |
+| 2 IP ต่างกัน (`x-forwarded-for`) ขอคนละ 5 ครั้ง | นับแยกกัน ไม่โดน 429 |
+| โดน 429 จาก cooldown แล้วรอครบ 60 วินาทีนับจากครั้งที่ส่งสำเร็จ | ส่งได้ (429 ไม่ต่อเวลา) |
+| Resend ตอบ error | ไม่จด cooldown ขอใหม่ได้ทันที |
 | entry เก่ากว่า 60 วินาที | ถูกลบออกจาก Map (ขนาด Map ลดลง) |
 | อีเมลอื่นตอนอีเมลแรกโดน limit | ยังส่งได้ |
 | mailer `resend`: เรียก API ด้วย body ถูก, Resend ตอบ 4xx ➝ error ไม่หลุด OTP ลง log | unit (mock fetch) |
@@ -177,7 +189,7 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 ## 8. ความเสี่ยง / ต้องลองก่อน
 | ความเสี่ยง | วิธีลด |
 |---|---|
-| Origin / cookie ของ Better Auth ทำงานผิดเมื่อผ่าน Next rewrite | spike 30 นาทีแรก: sign in บน local ผ่าน `/api/auth` ก่อนเขียนส่วนอื่น |
+| Origin / cookie ของ Better Auth ทำงานผิดเมื่อผ่าน Next rewrite | spike 30 นาทีแรก: sign in บน local ผ่าน `/api/auth` ก่อนเขียนส่วนอื่น และ log `x-forwarded-for` ที่ api เห็นบน Railway |
 | Resend ส่งได้แค่อีเมลเจ้าของบัญชี | demo ด้วยอีเมลของ Prapat, หรือ verify domain (ฟรี 1 domain) |
 | api sleep บน Railway free ทำให้คำขอ OTP แรกช้า | เปิดหน้าเว็บก่อน demo (เหมือนเดิม) |
 | Demo reset ลบ booking ทั้งหมดแต่ session ยังอยู่ | ตั้งใจไว้ (ข้อ 4.2): `/me/bookings` คืน list ว่าง |
