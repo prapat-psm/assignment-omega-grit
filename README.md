@@ -35,6 +35,8 @@
 
 ## 3. วิธี Run Backend
 
+> คู่มือรันในเครื่องแบบทีละขั้น (Docker, `.env`, test, e2e, error ที่เจอบ่อย): [docs/local-setup.md](docs/local-setup.md)
+
 **ต้องมี:** Node 22.9+ (หรือ 24 เหมือน Dockerfile), pnpm 10 (`corepack enable`), Docker
 
 ```bash
