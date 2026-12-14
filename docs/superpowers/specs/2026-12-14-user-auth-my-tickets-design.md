@@ -76,7 +76,13 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
   - `429` ใช้กฎเดียวกันทุกอีเมล จึงไม่บอกว่าอีเมลไหนมีจริง และ **ไม่ต่อเวลา** (ยิงทุก 59 วินาทีก็ล็อกเหยื่อไม่ได้)
   - ไม่ใช้โควตารายชั่วโมงต่ออีเมล เพราะคนร้ายจะล็อกเหยื่อได้ทั้งชั่วโมง แบบนี้เหยื่อรอแค่ 60 วินาที (trade-off ที่ยอมรับ)
   - เช็ก IP ก่อนและจด Map หลังส่งสำเร็จ ➝ 1 IP เขียน Map ได้แค่ 5 key/ชั่วโมง ทำให้ Map เต็มทั้งระบบไม่ได้; ยังลบ entry เกิน 60 วินาทีทุกคำขอ และจำกัด 10,000 key เป็นด่านสุดท้าย
-  - **IP ของ client**: api ได้คำขอจาก web (Next rewrite ผ่าน private network) จึงต้องอ่าน IP จาก `x-forwarded-for` ตัวแรก (ตั้ง `advanced.ipAddress.ipAddressHeaders` ของ Better Auth ให้ตรงกัน) เชื่อ header นี้ได้เพราะ api ไม่มี public domain (ลบแล้ว) ถ้าไม่ได้ IP ➝ ใช้ key `unknown` ร่วมกัน (fail-closed) ต้องลองใน spike ว่า Railway + Next ส่ง header นี้มาจริง
+  - **IP ของ client**: api ได้คำขอจาก web (Next rewrite ผ่าน private network) จึงต้องอ่านจาก `x-forwarded-for` แต่ **นับจากท้าย** ไม่ใช่ตัวแรก เพราะ proxy ต่อท้าย IP จริงหลังค่าที่ client ส่งมาเอง (ตัวแรกปลอมได้):
+    ```ts
+    const TRUSTED_PROXIES = 1; // ตั้งตามจำนวน hop ที่ spike เห็นจริงบน Railway
+    const hops = (c.req.header('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    const ip = hops.at(-TRUSTED_PROXIES) ?? 'unknown'; // ไม่มี IP ➝ key `unknown` ร่วมกัน (fail-closed)
+    ```
+    ใช้ helper เดียวกันกับ Better Auth (`advanced.ipAddress`) ให้นับตรงกัน เชื่อ header ได้เพราะ api ไม่มี public domain (ลบแล้ว) ต้องลองใน spike ว่า Railway + Next ส่ง header นี้มากี่ hop
   - Map ใน memory: restart แล้ว cooldown หายเงียบ ๆ (fail-open ได้ไม่เกิน 60 วินาที ยอมรับได้); ถ้า scale เป็น 2 instance ขึ้นไป ย้ายไปตาราง Postgres ที่มี `expires_at` (นอก scope)
 
 ### 4.2 Schema (Drizzle migration ใหม่)
@@ -151,6 +157,7 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | `A@x.io ` แล้วตามด้วย `a@x.io` ใน 60 วินาที | 429 (normalize แล้วเป็น key เดียวกัน) |
 | IP เดียวขอ OTP ครั้งที่ 6 ใน 1 ชั่วโมง (อีเมลต่างกัน) | 429 |
 | 2 IP ต่างกัน (`x-forwarded-for`) ขอคนละ 5 ครั้ง | นับแยกกัน ไม่โดน 429 |
+| IP จริงเดียวกัน แต่ใส่ `x-forwarded-for: <ปลอม>` ต่างกัน 6 ครั้ง | ครั้งที่ 6 ได้ 429 (นับจากท้าย) |
 | โดน 429 จาก cooldown แล้วรอครบ 60 วินาทีนับจากครั้งที่ส่งสำเร็จ | ส่งได้ (429 ไม่ต่อเวลา) |
 | Resend ตอบ error | ไม่จด cooldown ขอใหม่ได้ทันที |
 | entry เก่ากว่า 60 วินาที | ถูกลบออกจาก Map (ขนาด Map ลดลง) |
@@ -189,7 +196,7 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 ## 8. ความเสี่ยง / ต้องลองก่อน
 | ความเสี่ยง | วิธีลด |
 |---|---|
-| Origin / cookie ของ Better Auth ทำงานผิดเมื่อผ่าน Next rewrite | spike 30 นาทีแรก: sign in บน local ผ่าน `/api/auth` ก่อนเขียนส่วนอื่น และ log `x-forwarded-for` ที่ api เห็นบน Railway |
+| Origin / cookie ของ Better Auth ทำงานผิดเมื่อผ่าน Next rewrite | spike 30 นาทีแรก: sign in บน local ผ่าน `/api/auth` ก่อนเขียนส่วนอื่น และ log `x-forwarded-for` ทั้งสายที่ api เห็นบน Railway เพื่อตั้ง `TRUSTED_PROXIES` |
 | Resend ส่งได้แค่อีเมลเจ้าของบัญชี | demo ด้วยอีเมลของ Prapat, หรือ verify domain (ฟรี 1 domain) |
 | api sleep บน Railway free ทำให้คำขอ OTP แรกช้า | เปิดหน้าเว็บก่อน demo (เหมือนเดิม) |
 | Demo reset ลบ booking ทั้งหมดแต่ session ยังอยู่ | ตั้งใจไว้ (ข้อ 4.2): `/me/bookings` คืน list ว่าง |
