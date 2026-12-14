@@ -1,8 +1,9 @@
 'use client';
 
-import { ContactInfo, formatSatang, type Hold } from '@omega/shared';
+import { formatSatang, type ContactInfo, type Hold } from '@omega/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState } from 'react';
+import { useForm } from 'react-hook-form';
 import { Countdown } from '@/components/Countdown';
 import { ExpiredSheet } from '@/components/ExpiredSheet';
 import { OrderSummary } from '@/components/OrderSummary';
@@ -18,24 +19,23 @@ import {
   saveContact,
   saveHoldOutcome,
 } from '@/lib/checkout-storage';
+import { contactResolver, type ContactFormValues } from '@/lib/contact-form';
 
-type Field = keyof ContactInfo;
-type Errors = Partial<Record<Field, string>>;
-
-/** Thai copy per field; the shared schema's own messages are English for the API. */
-const MESSAGES: Record<Field, string> = {
-  customerName: 'กรอกชื่อ-นามสกุล',
-  email: 'อีเมลไม่ถูกต้อง',
-  phone: 'เบอร์โทรต้องขึ้นต้นด้วย 0 และมี 9–10 หลัก',
-};
-
-const EMPTY: ContactInfo = { customerName: '', email: '', phone: '' };
+const EMPTY: ContactFormValues = { customerName: '', email: '', phone: '' };
 
 /** Client part of screen 4: the form, the timer and the way back to the seat map. */
 export function CheckoutStep({ hold }: { hold: Hold }) {
   const router = useRouter();
-  const [contact, setContact] = useState<ContactInfo>(EMPTY);
-  const [errors, setErrors] = useState<Errors>({});
+  // Validate on submit, then re-check each field as it changes (RHF default reValidateMode).
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ContactFormValues, unknown, ContactInfo>({
+    resolver: contactResolver,
+    defaultValues: EMPTY,
+  });
   const [expired, setExpired] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
@@ -49,30 +49,19 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
   // Back from payment ("แก้ไข"): put what they typed back. Storage exists only in the browser.
   useEffect(() => {
     const saved = loadContact(hold.holdId);
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of browser storage after mount
-    if (saved) setContact(saved);
-  }, [hold.holdId]);
+    if (saved) reset(saved);
+  }, [hold.holdId, reset]);
 
-  /** Update one field and drop its error: the message is about what was there before. */
-  const set = (field: Field) => (value: string) => {
-    setContact((c) => ({ ...c, [field]: value }));
-    setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
-  };
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    const parsed = ContactInfo.safeParse(contact);
-    if (!parsed.success) {
-      const next: Errors = {};
-      for (const issue of parsed.error.issues)
-        next[issue.path[0] as Field] = MESSAGES[issue.path[0] as Field];
-      setErrors(next);
-      return;
-    }
-    setErrors({});
-    saveContact(hold.holdId, parsed.data);
+  /** Only valid, trimmed data gets here; RHF has already focused the first invalid field otherwise. */
+  function submit(contact: ContactInfo) {
+    saveContact(hold.holdId, contact);
     router.push(`/checkout/${hold.holdId}/payment`);
   }
+
+  // Register in screen order: RHF focuses the first invalid field in registration order.
+  const name = register('customerName');
+  const email = register('email');
+  const phone = register('phone');
 
   /** Free the seats now instead of blocking them (and other buyers) for the rest of 10 minutes. */
   async function changeSeats() {
@@ -105,21 +94,24 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
         <span aria-hidden>←</span>
         เปลี่ยนที่นั่ง
       </button>
-      <form id="contact-form" noValidate onSubmit={submit} className="flex flex-col gap-4">
+      <form
+        id="contact-form"
+        noValidate
+        onSubmit={(e) => void handleSubmit(submit)(e)}
+        className="flex flex-col gap-4"
+      >
         <Input
           label="ชื่อ-นามสกุล"
           autoComplete="name"
-          value={contact.customerName}
-          onChange={(e) => set('customerName')(e.target.value)}
-          error={errors.customerName}
+          {...name}
+          error={errors.customerName?.message}
         />
         <Input
           label="อีเมล"
           type="email"
           autoComplete="email"
-          value={contact.email}
-          onChange={(e) => set('email')(e.target.value)}
-          error={errors.email}
+          {...email}
+          error={errors.email?.message}
         />
         <Input
           label="เบอร์โทรศัพท์"
@@ -127,9 +119,12 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
           inputMode="numeric"
           autoComplete="tel"
           placeholder="0812345678"
-          value={contact.phone}
-          onChange={(e) => set('phone')(e.target.value.replace(/\D/g, ''))}
-          error={errors.phone}
+          {...phone}
+          onChange={(e) => {
+            e.target.value = e.target.value.replace(/\D/g, '');
+            return phone.onChange(e);
+          }}
+          error={errors.phone?.message}
         />
       </form>
       <StickyBar>

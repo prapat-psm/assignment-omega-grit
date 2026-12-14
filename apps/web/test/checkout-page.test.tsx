@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Activity } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -104,6 +104,40 @@ describe('checkout form', () => {
     await userEvent.type(field('ชื่อ-นามสกุล'), 'ส');
     expect(screen.queryByText('กรอกชื่อ-นามสกุล')).not.toBeInTheDocument();
     expect(screen.getByText('อีเมลไม่ถูกต้อง')).toBeInTheDocument();
+  });
+
+  it('moves focus to the first invalid field so keyboard and screen reader users land on it', async () => {
+    render(<CheckoutStep hold={HOLD} />);
+    await userEvent.type(field('ชื่อ-นามสกุล'), 'สมชาย');
+    await userEvent.click(next());
+    await waitFor(() => expect(field('อีเมล')).toHaveFocus());
+  });
+
+  it('does not show errors while typing before the first submit', async () => {
+    render(<CheckoutStep hold={HOLD} />);
+    await userEvent.type(field('อีเมล'), 'not-an-email');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('shows an error again when a fixed field is broken after submit', async () => {
+    render(<CheckoutStep hold={HOLD} />);
+    await fill();
+    await userEvent.click(next());
+    await userEvent.clear(field('อีเมล'));
+    expect(await screen.findByText('อีเมลไม่ถูกต้อง')).toBeInTheDocument();
+  });
+
+  it('keeps only digits in the phone field', async () => {
+    render(<CheckoutStep hold={HOLD} />);
+    await userEvent.type(field('เบอร์โทรศัพท์'), '081-234 5678');
+    expect(field('เบอร์โทรศัพท์')).toHaveValue('0812345678');
+  });
+
+  it('saves the name trimmed', async () => {
+    render(<CheckoutStep hold={HOLD} />);
+    await fill({ ...CONTACT, customerName: '  สมชาย ใจดี  ' });
+    await userEvent.click(next());
+    expect(loadContact(HOLD.holdId)).toEqual(CONTACT);
   });
 
   it('saves the contact for this hold and goes to payment', async () => {
