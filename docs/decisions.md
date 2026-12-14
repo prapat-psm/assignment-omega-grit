@@ -139,7 +139,7 @@ async rewrites() {
 ## 11. คุณภาพ: TDD + CI + AI coach
 
 - เขียน test ก่อนโค้ด (superpowers workflow: TDD ➝ verification ➝ code review)
-- CI ทุก PR: ESLint ➝ typecheck ➝ Vitest + coverage (functions ≥ 95%, branches ≥ 90%, ตั้งใน `vitest.config.ts` แต่ละ package) ➝ SonarQube ➝ e2e Playwright บน **WebKit iPhone 13** (Safari จริงของคนส่วนใหญ่ในไทย) ผ่าน docker compose ครบ 3 service
+- CI ทุก PR: ESLint ➝ typecheck ➝ Vitest + coverage (functions ≥ 95%, branches ≥ 90%, ตั้งใน `vitest.config.ts` แต่ละ package) ➝ SonarQube ➝ e2e Playwright บน **WebKit iPhone 13** (engine เดียวกับ Safari บน iPhone) ผ่าน docker compose ครบ 3 service
 - e2e เก็บวิดีโอ + screenshot ทุกเทสเป็นหลักฐาน 14 วัน
 - **AI coach** (`coach-review.yml`) รีวิวทุก PR ให้ "บทเรียน senior" + "คำถามชวนคิด" แล้วบันทึกว่า apply / answer ไว้ใน [coach-lessons.md](coach-lessons.md)
 
