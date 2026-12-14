@@ -55,21 +55,34 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
   - `memory`: เก็บ OTP ล่าสุดใน Map (test + e2e)
 - `app.ts`: `app.on(['GET','POST'], '/auth/*', (c) => auth.handler(c.req.raw))`
 - `lib/require-session.ts`: Hono middleware เรียก `auth.api.getSession({ headers })` ไม่มี ➝ `401 UNAUTHORIZED` ใช้ error shape เดิมของ `lib/errors.ts`
-- route ใหม่ `routes/me.ts`: `GET /me/bookings` ➝ booking ของฉัน เรียงใหม่สุดก่อน (shape เดียวกับ `GET /bookings/:code` แต่เป็น list, ไม่ต้อง mask อีเมลของตัวเอง)
+- route ใหม่ `routes/me.ts`: `GET /me/bookings` ➝ booking ของฉัน เรียงใหม่สุดก่อน (shape เดียวกับ `GET /bookings/:code` แต่เป็น list, mask เบอร์โทรเหมือนเดิม เผื่อเป็นตั๋วของคนที่พิมพ์อีเมลผิด ดูข้อ 9)
 - e2e helper: `GET /admin/test/last-otp?email=` ใช้ `ADMIN_TOKEN` เดิม และ **เปิดเฉพาะ `MAILER=memory`** (production ใช้ `resend` ➝ route ไม่ถูก mount)
+- **Fail-closed ตั้งแต่ boot**: `env.ts` ปฏิเสธ `NODE_ENV=production` ที่ `MAILER` ไม่ใช่ `resend` (ตั้งผิดแล้ว api ไม่ขึ้น ดีกว่า OTP หลุดลง log หรือ route test)
+  ```ts
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV === 'production' && e.MAILER !== 'resend')
+      ctx.addIssue({ code: 'custom', path: ['MAILER'], message: 'production requires MAILER=resend' });
+  })
+  ```
+- **จำกัดการส่ง OTP ต่ออีเมล**: rate limit ของ Better Auth นับต่อ IP ไม่กัน email bombing ไปหาเหยื่อคนเดียว และอาจเผา quota Resend ➝ Hono middleware หน้า `POST /auth/email-otp/send-verification-otp` เก็บ Map ใน memory (api มี 1 instance) key = `lower(email)`: 1 ฉบับ/60 วินาที, 5 ฉบับ/ชั่วโมง เกิน ➝ `429` (ใช้กับทุกอีเมลเหมือนกัน จึงไม่บอกว่าอีเมลไหนมีจริง)
 
 ### 4.2 Schema (Drizzle migration ใหม่)
 - 4 ตารางของ Better Auth: `user`, `session`, `account`, `verification` (generate ด้วย `@better-auth/cli generate` แล้วย้ายเข้า `db/schema.ts`)
 - `bookings`: **ไม่เพิ่ม `user_id`** ผูกด้วยอีเมลตอน query แทน ➝ booking เก่าทั้งหมดผูกเองโดยไม่ต้อง backfill
   - เพิ่ม index `bookings_email_lower_idx on (lower(email))` ให้ query เร็ว
   - เหตุผล: อีเมลที่ verify ด้วย OTP แล้ว = เจ้าของ booking ทุกใบที่ใช้อีเมลนั้น ถ้าวันหลังเปลี่ยนอีเมลได้ค่อยเพิ่ม `user_id` (แผน scale)
-- seed: ไม่ต้องสร้าง user (สร้างตอน sign in ครั้งแรก) แต่ admin reset ต้องลบ `session`/`verification` ด้วย
+- seed: ไม่ต้องสร้าง user (สร้างตอน sign in ครั้งแรก) และ admin reset **ไม่ลบ** `user`/`session` (ไม่ใช่ข้อมูลการจอง; หลัง reset `/me/bookings` แค่คืน list ว่าง)
 
 ### 4.3 web (Next 16)
 - `lib/auth-client.ts`: `createAuthClient({ baseURL: '/api/auth', plugins: [emailOTPClient()] })`
 - หน้า `/sign-in`: 2 step ใน component เดียว
   1. กรอกอีเมล ➝ `authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })`
-  2. กรอกรหัส 6 หลัก ➝ `authClient.signIn.emailOtp({ email, otp })` ➝ ไป `?next=` หรือ `/me/tickets`
+  2. กรอกรหัส 6 หลัก ➝ `authClient.signIn.emailOtp({ email, otp })` ➝ ไป `safeNext(next)`
+  - กัน open redirect: รับเฉพาะ path ภายใน
+    ```ts
+    export const safeNext = (n?: string) =>
+      n?.startsWith('/') && !n.startsWith('//') && !n.startsWith('/\\') ? n : '/me/tickets';
+    ```
   - form ใช้ react-hook-form + zod (ตรงกับ bullet "RHF + zod" ที่ทำแยก) schema อยู่ใน `@omega/shared`
 - หน้า `/me/tickets` (server component): อ่าน `cookies()` ส่งต่อเป็น header `Cookie` ไป `GET /me/bookings` ผ่าน `serverApi`
   - 401 ➝ `redirect('/sign-in?next=/me/tickets')`
@@ -97,7 +110,9 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 - Session cookie: `httpOnly`, `secure`, `sameSite=lax` (ค่าเริ่มต้นของ Better Auth)
 - เทียบอีเมลแบบ `lower()` ทั้งสองฝั่ง
 - `/me/bookings` คืนเฉพาะอีเมลของ session ไม่รับ email จาก query/body
-- route test OTP ไม่มีใน production (mount ตาม `MAILER`)
+- route test OTP ไม่มีใน production (mount ตาม `MAILER`) และ api ไม่ boot ถ้า production ตั้ง `MAILER` อื่น (fail-closed)
+- ส่ง OTP ได้ 1 ฉบับ/60 วินาที, 5 ฉบับ/ชั่วโมง ต่ออีเมล (กัน email bombing + quota Resend)
+- `?next=` รับเฉพาะ path ภายใน (`safeNext`) กัน open redirect
 
 ## 6. Testing (TDD ตาม test matrix)
 
@@ -109,14 +124,19 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | sign in ด้วย OTP ถูก ➝ `GET /me/bookings` | 200 เห็น booking ของอีเมลนี้ทุกใบ |
 | booking ของอีเมลอื่น | ไม่ติดมา |
 | จองด้วย `Somchai@Example.com` login ด้วย `somchai@example.com` | เห็น (case-insensitive) |
-| OTP ผิด | 400/401 และนับครั้ง |
+| OTP ผิด | status + error code ที่ Better Auth คืนจริง (ล็อกค่าตอน build เช่น `INVALID_OTP`) และนับครั้ง |
 | OTP ผิดครบ 3 ครั้ง | ใช้รหัสเดิมไม่ได้แม้ถูก |
 | OTP หมดอายุ (fake timers) | ใช้ไม่ได้ |
 | sign out แล้วเรียกซ้ำ | 401 |
 | `/admin/test/last-otp` เมื่อ `MAILER=resend` | 404 |
+| parse env `NODE_ENV=production MAILER=memory` (และ `log`) | throw |
+| ขอ OTP อีเมลเดิม 2 ครั้งใน 60 วินาที | ครั้งที่ 2 ได้ 429 |
+| ขอ OTP อีเมลเดิมครั้งที่ 6 ใน 1 ชั่วโมง (fake timers) | 429 |
+| อีเมลอื่นตอนอีเมลแรกโดน limit | ยังส่งได้ |
 | mailer `resend`: เรียก API ด้วย body ถูก, Resend ตอบ 4xx ➝ error ไม่หลุด OTP ลง log | unit (mock fetch) |
 
 ### web (vitest + Testing Library)
+- `safeNext`: `//evil.com`, `https://evil.com`, `/\evil.com`, ค่าว่าง ➝ `/me/tickets`; `/bookings/ABC` ➝ คงเดิม
 - SignInForm: validate อีเมล/OTP ด้วย zod แสดง error ใต้ช่อง, step เปลี่ยนเมื่อส่ง OTP สำเร็จ, แสดง error เมื่อรหัสผิด
 - MyTickets: list, empty state, ลิงก์ไปแต่ละ `/bookings/[code]`
 
@@ -150,8 +170,16 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | Origin / cookie ของ Better Auth ทำงานผิดเมื่อผ่าน Next rewrite | spike 30 นาทีแรก: sign in บน local ผ่าน `/api/auth` ก่อนเขียนส่วนอื่น |
 | Resend ส่งได้แค่อีเมลเจ้าของบัญชี | demo ด้วยอีเมลของ Prapat, หรือ verify domain (ฟรี 1 domain) |
 | api sleep บน Railway free ทำให้คำขอ OTP แรกช้า | เปิดหน้าเว็บก่อน demo (เหมือนเดิม) |
-| Demo reset ลบ booking ทั้งหมดแต่ session ยังอยู่ | ไม่กระทบ: `/me/bookings` คืน list ว่าง |
+| Demo reset ลบ booking ทั้งหมดแต่ session ยังอยู่ | ตั้งใจไว้ (ข้อ 4.2): `/me/bookings` คืน list ว่าง |
 
-## 9. คำถามที่ยังเปิด
+## 9. ความเสี่ยงที่ยอมรับ: อีเมลพิมพ์ผิด
+
+ถ้าคนจองพิมพ์อีเมลผิดแล้วบังเอิญเป็นอีเมลของคนอื่นที่ login อยู่ คนนั้นจะเห็นตั๋ว (ชื่อ เบอร์ ที่นั่ง) ใน `/me/tickets`
+ปัญหานี้มีอยู่แล้วในโลกจริง (อีเมลยืนยันการจองก็ไปถึงคนเดียวกัน) จึง **ยอมรับในรอบนี้** และลดผลกระทบด้วย:
+
+- `/me/bookings` mask เบอร์โทรเหมือน `GET /bookings/:code`
+- ทางแก้ถาวร (นอก scope): verify อีเมลตอนจอง หรือให้ user ที่ login อยู่จองด้วย `user_id` ของตัวเอง แลกกับ checkout ที่ช้าลง 1 step
+
+## 10. คำถามที่ยังเปิด
 - มี domain ของตัวเองไหม (ถ้ามี ส่ง OTP ถึงทุกคนได้)
 - ต้องการให้ guest checkout เติมอีเมลให้อัตโนมัติเมื่อ login อยู่ไหม (เล็ก แต่นอก scope รอบนี้)
