@@ -89,8 +89,8 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
     const ip = hops.at(-TRUSTED_PROXIES); // undefined ➝ ดูด้านล่าง
     ```
     **ที่มาเดียวของ IP**: `advanced.ipAddress.ipAddressHeaders` ของ Better Auth แค่เลือกชื่อ header ไม่นับ hop จากท้าย ถ้าให้มันอ่าน `x-forwarded-for` เอง จะนับคนละ IP กับเรา ➝ ตอน mount ให้สร้าง `Request` ใหม่ที่เขียน `x-client-ip` = ค่าที่เราคำนวณ (ทับค่าที่ client ส่งมา) แล้วตั้ง `ipAddressHeaders: ['x-client-ip']` ทั้ง middleware และ Better Auth จึงใช้ค่าเดียวกัน
-    เชื่อ header ได้เพราะ api ไม่มี public domain (ลบแล้ว) ต้องลองใน spike ว่า Railway + Next ส่งมากี่ hop
-    ถ้าไม่ได้ IP (`hops.length < TRUSTED_PROXIES` เพราะตั้งค่าผิดหรือย้าย host): log error ดัง ๆ แล้ว **ข้าม IP quota (fail-open)** เหลือ cooldown ต่ออีเมล ไม่ใช้ key `unknown` ร่วมกัน เพราะจะทำให้ทุกคนแย่งโควตา 5 ฉบับ/ชม. จน login ล่มทั้งระบบ (แอปจองตั๋ว login ล่มแย่กว่าเสีย quota Resend ชั่วคราว)
+    **เงื่อนไขก่อน build: api ต้องไม่มี public domain บน Railway** (เข้าได้จาก private network ของ web เท่านั้น ตอนนี้ยังเป็นงานค้างของ Prapat) header จึงเชื่อได้ ต้องลองใน spike ว่า Railway + Next ส่งมากี่ hop
+    ถ้าไม่ได้ IP (`hops.length < TRUSTED_PROXIES`): log error ดัง ๆ แล้วใช้ key `direct:<socket remoteAddress>` แทน (ไม่ข้าม IP quota) คนร้ายที่ยิงตรงเข้า api (ถ้าเผลอเปิด public) จึงยังโดนนับตาม IP จริงของตัวเอง ส่วนกรณี config พลาดบน private network คำขอทั้งหมดจะได้ IP ของ web เป็น key เดียวกัน ยอมให้ login ช้าลงดีกว่าเปิดช่องให้ถล่ม quota Resend และ log error จะบอกให้แก้
   - Map ใน memory: restart แล้ว cooldown หายเงียบ ๆ (fail-open ได้ไม่เกิน 60 วินาที ยอมรับได้); ถ้า scale เป็น 2 instance ขึ้นไป ย้ายไปตาราง Postgres ที่มี `expires_at` (นอก scope)
 
 ### 4.2 Schema (Drizzle migration ใหม่)
@@ -169,7 +169,8 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | โดน 429 จาก cooldown แล้วรอครบ 60 วินาทีนับจากครั้งที่ส่งสำเร็จ | ส่งได้ (429 ไม่ต่อเวลา) |
 | Resend ตอบ error หรือ mailer throw | คืน slot ขอใหม่ได้ทันที |
 | 2 คำขออีเมลเดียวกันพร้อมกัน (`Promise.all`) | ส่งเมล 1 ฉบับ อีกคำขอได้ 429 |
-| `x-forwarded-for` มี hop น้อยกว่า `TRUSTED_PROXIES` | ข้าม IP quota + log error, cooldown ต่ออีเมลยังทำงาน |
+| `x-forwarded-for` มี hop น้อยกว่า `TRUSTED_PROXIES` | key = `direct:<remoteAddress>` + log error |
+| ยิงตรงเข้า api ไม่มี header 6 ครั้ง (อีเมลต่างกัน) | ครั้งที่ 6 ได้ 429 |
 | client ส่ง `x-client-ip` / `x-forwarded-for` ปลอม | ทั้ง middleware และ Better Auth เห็น IP เดียวกัน (ค่าที่เราเขียนทับ) |
 | entry เก่ากว่า 60 วินาที | ถูกลบออกจาก Map (ขนาด Map ลดลง) |
 | อีเมลอื่นตอนอีเมลแรกโดน limit | ยังส่งได้ |
