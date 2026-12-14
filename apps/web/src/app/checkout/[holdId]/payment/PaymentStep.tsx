@@ -21,8 +21,13 @@ import { StickyBar } from '@/components/StickyBar';
 import { Toast } from '@/components/Toast';
 import { Button } from '@/components/ui/Button';
 import { ApiClientError, clientApi } from '@/lib/api';
-import { seatMapPath } from '@/lib/checkout';
-import { clearContact, loadContact } from '@/lib/checkout-storage';
+import { closedHoldPath, seatMapPath } from '@/lib/checkout';
+import {
+  clearContact,
+  loadContact,
+  loadHoldOutcome,
+  saveHoldOutcome,
+} from '@/lib/checkout-storage';
 
 /** Fake gateway time, so the demo looks like a real payment step (spec §12.2). */
 export const MOCK_PROCESSING_MS = 1_500;
@@ -40,8 +45,14 @@ export function PaymentStep({ hold }: { hold: Hold }) {
   // Clicks faster than React re-renders the disabled button still land here: one POST only.
   const payingRef = useRef(false);
 
-  // Opened in a new tab or after storage was cleared: no contact ➝ back to the form.
+  // Paid or given back already (browser back): leave. Else, opened in a new tab or after
+  // storage was cleared: no contact ➝ back to the form.
   useEffect(() => {
+    const outcome = loadHoldOutcome(hold.holdId);
+    if (outcome) {
+      router.replace(closedHoldPath(hold, outcome));
+      return;
+    }
     const saved = loadContact(hold.holdId);
     if (saved) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- one read of browser storage after mount
@@ -49,7 +60,7 @@ export function PaymentStep({ hold }: { hold: Hold }) {
     } else {
       router.replace(checkoutPath);
     }
-  }, [hold.holdId, checkoutPath, router]);
+  }, [hold, checkoutPath, router]);
 
   /** The hold is dead: show the sheet and drop the contact data it no longer needs. */
   function expire() {
@@ -70,6 +81,7 @@ export function PaymentStep({ hold }: { hold: Hold }) {
         paymentMethod: method,
       });
       clearContact(hold.holdId);
+      saveHoldOutcome(hold.holdId, { kind: 'booked', code: booking.code });
       router.replace(`/bookings/${booking.code}`);
     } catch (err) {
       payingRef.current = false;

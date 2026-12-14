@@ -3,15 +3,13 @@
 import { formatSatang, type ZoneWithAvailability } from '@omega/shared';
 import { clsx } from 'clsx';
 import type { CSSProperties } from 'react';
+import { ZONE_WIDTHS } from '@/lib/zone-layout';
 
 export type ZoneMapProps = {
   zones: ZoneWithAvailability[];
   selectedId?: string;
   onSelect: (zoneId: string) => void;
 };
-
-// Front rows are narrower, back rows wider, like a theatre seen from above.
-const WIDTHS = ['w-3/5', 'w-4/5', 'w-full'];
 
 /** Simplified stage map: stage bar on top, one tappable block per zone (DESIGN.md §4). */
 export function ZoneMap({ zones, selectedId, onSelect }: ZoneMapProps) {
@@ -42,7 +40,7 @@ export function ZoneMap({ zones, selectedId, onSelect }: ZoneMapProps) {
             // Zone color comes from the API (DESIGN.md §3: the one allowed inline color).
             style={{ '--zone': zone.color } as CSSProperties}
             className={clsx(
-              WIDTHS[Math.min(i, WIDTHS.length - 1)],
+              ZONE_WIDTHS[Math.min(i, ZONE_WIDTHS.length - 1)],
               'relative flex min-h-16 flex-col items-center justify-center gap-0.5 rounded-control border-2 px-3 py-2',
               'border-(--zone) bg-(--zone)/15 text-text',
               'transition-colors duration-150 ease-out motion-reduce:transition-none',

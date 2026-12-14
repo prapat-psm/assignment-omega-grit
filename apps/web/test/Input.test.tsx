@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Input } from '@/components/ui/Input';
 
@@ -33,5 +34,11 @@ describe('Input', () => {
       </>,
     );
     expect(screen.getByLabelText('ก').id).not.toBe(screen.getByLabelText('ข').id);
+  });
+
+  it('passes ref to the <input> (react-hook-form register needs it to focus errors)', () => {
+    const ref = createRef<HTMLInputElement>();
+    render(<Input label="อีเมล" ref={ref} />);
+    expect(ref.current).toBe(screen.getByLabelText('อีเมล'));
   });
 });

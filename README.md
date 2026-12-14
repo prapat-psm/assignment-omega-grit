@@ -4,7 +4,7 @@
 
 เว็บจองบัตรคอนเสิร์ตแบบ mobile-first: เลือกงาน ➝ เลือกโซน (ประเภทบัตร) และจำนวน ➝ เลือกที่นั่งบนผัง ➝ กรอกข้อมูล ➝ จ่ายเงิน (จำลอง) ➝ ได้ e-ticket พร้อม QR
 
-**Live demo:** _(ใส่ลิงก์ Railway หลัง deploy)_ · เปิดบนมือถือได้เลย ไม่ต้อง login
+**Live demo:** https://omegaweb-production.up.railway.app · เปิดบนมือถือได้เลย ไม่ต้อง login
 
 | 1. รายการงาน | 2. เลือกโซน | 3. เลือกที่นั่ง | 4. E-ticket |
 |---|---|---|---|
@@ -35,7 +35,7 @@
 
 ## 3. วิธี Run Backend
 
-**ต้องมี:** Node 22+, pnpm 10 (`corepack enable`), Docker
+**ต้องมี:** Node 22.9+ (หรือ 24 เหมือน Dockerfile), pnpm 10 (`corepack enable`), Docker
 
 ```bash
 git clone https://github.com/prapat-psm/assignment-omega-grit.git
@@ -194,8 +194,37 @@ pnpm e2e                          # ต้องตั้ง ADMIN_TOKEN ใน 
 | Service | Source | Config | Variables |
 |---|---|---|---|
 | Postgres | Railway Postgres | - | - |
-| api | repo นี้ | `/apps/api/railway.json` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `ADMIN_TOKEN`, `PORT=4000` |
-| web | repo นี้ | `/apps/web/railway.json` | `API_URL=http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000`, `PORT=3000` |
+| `@omega/api` | repo นี้ | `/apps/api/railway.json` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `ADMIN_TOKEN`, `PORT=4000` |
+| `@omega/web` | repo นี้ | `/apps/web/railway.json` | `API_URL=http://omegaapi.railway.internal:4000`, `PORT=3000` |
+
+### Environment variables
+
+ทุกตัวอยู่ใน [`.env.example`](.env.example) (มีคอมเมนต์) ในเครื่องใช้ `.env` ไฟล์เดียวที่ root ส่วน Railway ใส่ใน Variables ของแต่ละ service ห้าม commit ค่าจริง
+
+| ตัวแปร | ใช้ที่ | ต้องมี? | ตอนไหน | ในเครื่อง | Railway |
+|---|---|---|---|---|---|
+| `DATABASE_URL` | api | ✅ | runtime | `postgres://booking:booking@localhost:5432/booking` | `${{Postgres.DATABASE_URL}}` |
+| `ADMIN_TOKEN` | api, e2e | ✅ ≥16 ตัว | runtime | ค่าอะไรก็ได้ ≥16 ตัว | `openssl rand -hex 24` |
+| `PORT` | api / web | ไม่ (api 4000, web 3000) | runtime | `4000` | api `4000`, web `3000` |
+| `API_URL` | web | ✅ | **build** + runtime | `http://localhost:4000` | `http://omegaapi.railway.internal:4000` |
+| `DATABASE_URL_TEST` | api tests | เฉพาะ `pnpm test` | test | `…/booking_test` | ไม่ใส่ |
+| `ALLOW_SEED` | `db:seed` | ไม่ | script | - | ไม่ใส่ |
+| `E2E_BASE_URL`, `E2E_VIDEO`, `E2E_CHROMIUM_PATH` | e2e | ไม่ | test | ดู `.env.example` | ไม่ใส่ |
+
+- `NODE_ENV`, `HOSTNAME` Dockerfile ตั้งให้แล้ว ไม่ต้องใส่
+- `API_URL` บน Railway ใช้ private host ของ api ตรง ๆ (ดูได้ที่ api ➝ Settings ➝ Networking ➝ Private Networking) ชัวร์กว่า reference `${{@omega/api.RAILWAY_PRIVATE_DOMAIN}}` เพราะชื่อ service มี `@` กับ `/` ใช้ `http://` และต้องมี `:4000`
+- api ต้องตั้ง `PORT=4000` เอง ถ้าไม่ตั้ง Railway จะให้ฟังที่ `8080` แล้ว web ต่อไม่ติด
+- แก้ `API_URL` แล้วต้อง Redeploy web เพราะค่าถูกฝังตอน build
+
+### Error ที่เจอบ่อยตอน deploy
+
+| อาการ | สาเหตุ | แก้ |
+|---|---|---|
+| api: `Invalid or missing env: DATABASE_URL, ADMIN_TOKEN` | ยังไม่ได้ใส่ Variables | ใส่ตามตารางด้านบน |
+| api: `ECONNREFUSED 127.0.0.1:5432` | `DATABASE_URL` เป็นค่า localhost จาก `.env` | เปลี่ยนเป็น `${{Postgres.DATABASE_URL}}` |
+| web: Build failed / `Invalid or missing env: API_URL` | ไม่มี `API_URL` หรือค่าผิดรูปแบบ (reference ว่าง ➝ `http://:4000`) | ตั้ง `API_URL=http://omegaapi.railway.internal:4000` แล้ว Redeploy web |
+| api log: `listening on :8080` | ไม่ได้ตั้ง `PORT` | ตั้ง `PORT=4000` แล้ว redeploy api |
+| web build ไม่ได้ใช้ Dockerfile | ไม่ได้ตั้ง Config-as-code | Settings ➝ Config-as-code ➝ `/apps/web/railway.json` |
 
 - `railway.json` บอก Dockerfile ที่ใช้, healthcheck (`/health` ของ api) และ watch paths (แก้ web ไม่ต้อง build api ใหม่)
 - `API_URL` เป็น build arg ด้วย Railway ส่งให้เองเพราะ `apps/web/Dockerfile` ประกาศ `ARG API_URL`

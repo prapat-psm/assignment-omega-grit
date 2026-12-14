@@ -8,7 +8,7 @@ import {
   type ZoneWithAvailability,
 } from '@omega/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { SeatMap } from '@/components/SeatMap';
 import { StickyBar } from '@/components/StickyBar';
 import { Toast, type ToastTone } from '@/components/Toast';
@@ -38,6 +38,16 @@ export function SeatStep({ slug, eventId, zone, qty, initialSeats }: Props) {
   const [toast, setToast] = useState<{ tone: ToastTone; message: string }>();
   // Our own hold also comes back over the stream as `held`: that is not "someone took it".
   const holdingRef = useRef(false);
+
+  // Next keeps this page alive (hidden) after router.push to checkout. "เปลี่ยนที่นั่ง" brings the
+  // same instance back, so clear the in-flight hold state when the page is hidden.
+  useLayoutEffect(
+    () => () => {
+      holdingRef.current = false;
+      setHolding(false);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!toast) return;
