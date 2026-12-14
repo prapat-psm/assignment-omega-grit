@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { parseEnv as parseDotenv } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { parseWebEnv, webEnv } from '@/env';
 
@@ -12,5 +15,12 @@ describe('web env', () => {
 
   it('webEnv reads the given env on each call', () => {
     expect(webEnv({ API_URL: 'https://x.example' }).API_URL).toBe('https://x.example');
+  });
+});
+
+describe('.env.example', () => {
+  it('holds a valid API_URL, so `cp .env.example .env` just works', () => {
+    const file = readFileSync(path.join(import.meta.dirname, '../../../.env.example'), 'utf8');
+    expect(() => parseWebEnv(parseDotenv(file))).not.toThrow();
   });
 });
