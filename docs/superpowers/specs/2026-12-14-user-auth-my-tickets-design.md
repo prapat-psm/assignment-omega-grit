@@ -86,9 +86,11 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
     ```ts
     const TRUSTED_PROXIES = 1; // ตั้งตามจำนวน hop ที่ spike เห็นจริงบน Railway
     const hops = (c.req.header('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-    const ip = hops.at(-TRUSTED_PROXIES) ?? 'unknown'; // ไม่มี IP ➝ key `unknown` ร่วมกัน (fail-closed)
+    const ip = hops.at(-TRUSTED_PROXIES); // undefined ➝ ดูด้านล่าง
     ```
-    ใช้ helper เดียวกันกับ Better Auth (`advanced.ipAddress`) ให้นับตรงกัน เชื่อ header ได้เพราะ api ไม่มี public domain (ลบแล้ว) ต้องลองใน spike ว่า Railway + Next ส่ง header นี้มากี่ hop และถ้า `hops.length < TRUSTED_PROXIES` (ตั้งค่าผิดหรือย้าย host) ให้ log error ดัง ๆ และใช้ `unknown` แทน ไม่เดา IP เงียบ ๆ
+    **ที่มาเดียวของ IP**: `advanced.ipAddress.ipAddressHeaders` ของ Better Auth แค่เลือกชื่อ header ไม่นับ hop จากท้าย ถ้าให้มันอ่าน `x-forwarded-for` เอง จะนับคนละ IP กับเรา ➝ ตอน mount ให้สร้าง `Request` ใหม่ที่เขียน `x-client-ip` = ค่าที่เราคำนวณ (ทับค่าที่ client ส่งมา) แล้วตั้ง `ipAddressHeaders: ['x-client-ip']` ทั้ง middleware และ Better Auth จึงใช้ค่าเดียวกัน
+    เชื่อ header ได้เพราะ api ไม่มี public domain (ลบแล้ว) ต้องลองใน spike ว่า Railway + Next ส่งมากี่ hop
+    ถ้าไม่ได้ IP (`hops.length < TRUSTED_PROXIES` เพราะตั้งค่าผิดหรือย้าย host): log error ดัง ๆ แล้ว **ข้าม IP quota (fail-open)** เหลือ cooldown ต่ออีเมล ไม่ใช้ key `unknown` ร่วมกัน เพราะจะทำให้ทุกคนแย่งโควตา 5 ฉบับ/ชม. จน login ล่มทั้งระบบ (แอปจองตั๋ว login ล่มแย่กว่าเสีย quota Resend ชั่วคราว)
   - Map ใน memory: restart แล้ว cooldown หายเงียบ ๆ (fail-open ได้ไม่เกิน 60 วินาที ยอมรับได้); ถ้า scale เป็น 2 instance ขึ้นไป ย้ายไปตาราง Postgres ที่มี `expires_at` (นอก scope)
 
 ### 4.2 Schema (Drizzle migration ใหม่)
@@ -167,7 +169,8 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | โดน 429 จาก cooldown แล้วรอครบ 60 วินาทีนับจากครั้งที่ส่งสำเร็จ | ส่งได้ (429 ไม่ต่อเวลา) |
 | Resend ตอบ error หรือ mailer throw | คืน slot ขอใหม่ได้ทันที |
 | 2 คำขออีเมลเดียวกันพร้อมกัน (`Promise.all`) | ส่งเมล 1 ฉบับ อีกคำขอได้ 429 |
-| `x-forwarded-for` มี hop น้อยกว่า `TRUSTED_PROXIES` | ใช้ key `unknown` + log error |
+| `x-forwarded-for` มี hop น้อยกว่า `TRUSTED_PROXIES` | ข้าม IP quota + log error, cooldown ต่ออีเมลยังทำงาน |
+| client ส่ง `x-client-ip` / `x-forwarded-for` ปลอม | ทั้ง middleware และ Better Auth เห็น IP เดียวกัน (ค่าที่เราเขียนทับ) |
 | entry เก่ากว่า 60 วินาที | ถูกลบออกจาก Map (ขนาด Map ลดลง) |
 | อีเมลอื่นตอนอีเมลแรกโดน limit | ยังส่งได้ |
 | mailer `resend`: เรียก API ด้วย body ถูก, Resend ตอบ 4xx ➝ error ไม่หลุด OTP ลง log | unit (mock fetch) |
