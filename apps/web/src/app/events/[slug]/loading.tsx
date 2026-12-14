@@ -1,7 +1,6 @@
 import { StickyBarSkeleton } from '@/components/StickyBarSkeleton';
 import { Skeleton } from '@/components/ui/Skeleton';
-
-const ZONE_WIDTHS = ['w-3/5', 'w-4/5', 'w-full'];
+import { ZONE_WIDTHS } from '@/components/ZoneMap';
 
 /** Screen 2 skeleton (frame 2c): poster, info chips, zone map, ticket count, sticky bar. */
 export default function EventLoading() {
