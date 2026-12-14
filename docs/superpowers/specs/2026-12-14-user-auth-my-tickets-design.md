@@ -1,0 +1,157 @@
+# User auth: เข้าสู่ระบบเพื่อดู "ตั๋วของฉัน" — Design
+
+วันที่: 2026-12-14 · สถานะ: **แผน (ยังไม่ build)** · Demo: อังคาร 15 ธ.ค. 2026, 19:00 (Asia/Bangkok)
+
+## 1. Intent
+
+ตอนนี้ดูตั๋วได้ทางเดียวคือรู้ booking code (`/bookings/[code]`) ถ้าปิดหน้าไปแล้วจำ code ไม่ได้ก็หาไม่เจอ
+เป้าคือ user **ยืนยันตัวตนด้วยอีเมล** แล้วเห็นตั๋วทุกใบที่จองด้วยอีเมลนั้น (รวมใบที่จองไว้ก่อนมีระบบ login)
+
+### ขอบเขต
+| อยู่ใน scope | ไม่อยู่ใน scope (YAGNI) |
+|---|---|
+| Sign in ด้วย email OTP (รหัส 6 หลัก) | Password, social login, 2FA |
+| หน้า `/me/tickets` รายการตั๋วของฉัน | แก้ไข/ยกเลิก booking |
+| Sign out | Role / admin UI |
+| ผูก booking เก่าด้วยอีเมลอัตโนมัติ | บังคับ login ก่อนจอง (guest checkout ยังเหมือนเดิม) |
+
+## 2. ข้อจำกัดที่กำหนดทางเลือก
+
+1. **ต้องพิสูจน์ว่าเป็นเจ้าของอีเมลจริง** เพราะ booking ผูกกับอีเมลที่พิมพ์ตอนจอง (ไม่มี verify)
+   ถ้าให้สมัครด้วย password เฉย ๆ ใครก็สมัครด้วย `somchai@example.com` แล้วเห็นตั๋วของสมชายได้ ➝ ต้องมีการส่งอีเมล
+2. **Railway บล็อก outbound SMTP** (port 25/465/587) บน Free/Trial/Hobby ➝ ใช้ Gmail SMTP ไม่ได้ ต้องส่งผ่าน HTTP API ([Railway docs](https://docs.railway.com/networking/outbound-networking))
+3. **Resend ไม่มี domain ของตัวเอง** ส่งจาก `onboarding@resend.dev` ได้เฉพาะอีเมลเจ้าของบัญชี Resend ([Resend 403 doc](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)) ➝ ตอน demo ใช้อีเมลของ Prapat เองได้ ถ้าจะส่งหาใครก็ได้ต้อง verify domain
+4. Data อยู่ที่ **api (Hono + Drizzle)** web ไม่ต่อ DB ตรง และ browser เรียก `/api/*` ผ่าน Next rewrite (same-origin, ไม่มี CORS) ➝ cookie ของ auth เป็น first-party ได้เลย
+5. Railway free = 3 services (web, api, Postgres) ➝ ห้ามเพิ่ม service ใหม่ (เช่น Redis)
+
+## 3. ทางเลือก
+
+| | ทางเลือก | ดี | เสีย |
+|---|---|---|---|
+| **A ✅** | **Better Auth + Email OTP plugin** ใน api (Drizzle adapter) | ใช้ Postgres + Drizzle เดิม, มี rate limit / OTP หมดอายุ / จำกัดจำนวนครั้งที่กรอกผิดในตัว, mount กับ Hono ได้ตรง ๆ, TypeScript ครบ | เพิ่ม 4 ตาราง, ต้องตั้ง `BETTER_AUTH_SECRET`/`BETTER_AUTH_URL`, ต้องผูก email provider |
+| B | Auth.js (NextAuth v5) ใน web | คนรู้จักเยอะ | Email provider ต้องมี DB adapter ➝ web ต้องต่อ DB เอง หรือแชร์ JWT ให้ api ตรวจ = 2 ที่ต้องรู้เรื่อง session |
+| C | ทำ OTP เอง (ตาราง + signed cookie) | ไม่มี dependency | ต้องเขียน hash OTP, rate limit, session rotation, CSRF เอง = ความเสี่ยง security สูงสุด และตอบ Q&A ยากกว่า |
+| D | Email + password | ไม่ต้องส่งอีเมล | ผิดข้อ 2.1 (ผูกตั๋วด้วยอีเมลไม่ได้อย่างปลอดภัย) |
+| E | ไม่มี account: กรอก email + booking code | 0 งาน (มีอยู่แล้ว) | ไม่ใช่ "ดูตั๋วทั้งหมดของฉัน" |
+
+**เลือก A** เพราะ session อยู่ที่ api ที่เดียว (ที่เดียวกับข้อมูล booking) และ security ส่วนยากเป็นของ library ที่ทดสอบมาแล้ว
+เลือก OTP แทน magic link เพราะ user กรอกบนมือถือหน้าเดิมได้ ไม่ต้องสลับแอปอีเมลแล้วเปิดลิงก์ใน in-app browser (cookie หลุด)
+
+## 4. Architecture
+
+```
+Browser ──/api/auth/*──▶ Next rewrite ──/auth/*──▶ Hono: auth.handler()  ──▶ Postgres (user, session, verification)
+Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + Cookie──▶ Hono: requireSession ──▶ bookings WHERE lower(email)=user.email
+                                                                          sendVerificationOTP ──HTTPS──▶ Resend API
+```
+
+### 4.1 api
+- `apps/api/src/auth.ts`: `betterAuth({ database: drizzleAdapter(db, { provider: 'pg' }), basePath: '/auth', baseURL: env.BETTER_AUTH_URL, trustedOrigins: [env.WEB_URL], plugins: [emailOTP({ otpLength: 6, expiresIn: 300, allowedAttempts: 3, sendVerificationOTP }), ] })`
+  - `basePath: '/auth'` เพราะ rewrite ตัด `/api` ออกก่อนถึง api
+  - `BETTER_AUTH_URL` = public URL ของ **web** (cookie และ origin check อิงโดเมนที่ browser เห็น) ➝ ต้องลองจริงบน Railway ว่า origin check ผ่านเมื่อมาทาง rewrite (ความเสี่ยงข้อ 8)
+- `apps/api/src/lib/mailer.ts`: interface `Mailer { sendOtp(email, otp) }` 3 แบบ เลือกด้วย env `MAILER`
+  - `resend` (production): `fetch('https://api.resend.com/emails')` ไม่ต้องลง SDK
+  - `log`: พิมพ์ OTP ลง log (local dev)
+  - `memory`: เก็บ OTP ล่าสุดใน Map (test + e2e)
+- `app.ts`: `app.on(['GET','POST'], '/auth/*', (c) => auth.handler(c.req.raw))`
+- `lib/require-session.ts`: Hono middleware เรียก `auth.api.getSession({ headers })` ไม่มี ➝ `401 UNAUTHORIZED` ใช้ error shape เดิมของ `lib/errors.ts`
+- route ใหม่ `routes/me.ts`: `GET /me/bookings` ➝ booking ของฉัน เรียงใหม่สุดก่อน (shape เดียวกับ `GET /bookings/:code` แต่เป็น list, ไม่ต้อง mask อีเมลของตัวเอง)
+- e2e helper: `GET /admin/test/last-otp?email=` ใช้ `ADMIN_TOKEN` เดิม และ **เปิดเฉพาะ `MAILER=memory`** (production ใช้ `resend` ➝ route ไม่ถูก mount)
+
+### 4.2 Schema (Drizzle migration ใหม่)
+- 4 ตารางของ Better Auth: `user`, `session`, `account`, `verification` (generate ด้วย `@better-auth/cli generate` แล้วย้ายเข้า `db/schema.ts`)
+- `bookings`: **ไม่เพิ่ม `user_id`** ผูกด้วยอีเมลตอน query แทน ➝ booking เก่าทั้งหมดผูกเองโดยไม่ต้อง backfill
+  - เพิ่ม index `bookings_email_lower_idx on (lower(email))` ให้ query เร็ว
+  - เหตุผล: อีเมลที่ verify ด้วย OTP แล้ว = เจ้าของ booking ทุกใบที่ใช้อีเมลนั้น ถ้าวันหลังเปลี่ยนอีเมลได้ค่อยเพิ่ม `user_id` (แผน scale)
+- seed: ไม่ต้องสร้าง user (สร้างตอน sign in ครั้งแรก) แต่ admin reset ต้องลบ `session`/`verification` ด้วย
+
+### 4.3 web (Next 16)
+- `lib/auth-client.ts`: `createAuthClient({ baseURL: '/api/auth', plugins: [emailOTPClient()] })`
+- หน้า `/sign-in`: 2 step ใน component เดียว
+  1. กรอกอีเมล ➝ `authClient.emailOtp.sendVerificationOtp({ email, type: 'sign-in' })`
+  2. กรอกรหัส 6 หลัก ➝ `authClient.signIn.emailOtp({ email, otp })` ➝ ไป `?next=` หรือ `/me/tickets`
+  - form ใช้ react-hook-form + zod (ตรงกับ bullet "RHF + zod" ที่ทำแยก) schema อยู่ใน `@omega/shared`
+- หน้า `/me/tickets` (server component): อ่าน `cookies()` ส่งต่อเป็น header `Cookie` ไป `GET /me/bookings` ผ่าน `serverApi`
+  - 401 ➝ `redirect('/sign-in?next=/me/tickets')`
+  - ห่อด้วย `<Suspense>` + `loading.tsx` skeleton (Cache Components: `cookies()` ทำให้ dynamic)
+  - list ว่าง ➝ empty state "ยังไม่มีตั๋วที่จองด้วยอีเมลนี้"
+- `proxy.ts` (ชื่อใหม่ของ middleware ใน Next 16): optimistic redirect เมื่อไม่มี session cookie เท่านั้น การตรวจจริงอยู่ที่ api
+- Header: ปุ่ม "ตั๋วของฉัน" / "ออกจากระบบ"
+- หน้า booking สำเร็จ (screen 5): ลิงก์ "ดูตั๋วทั้งหมดของฉัน"
+
+### 4.4 Env ใหม่
+| ตัวแปร | service | ค่า |
+|---|---|---|
+| `BETTER_AUTH_SECRET` | api | `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | api | `https://omegaweb-production.up.railway.app` |
+| `WEB_URL` | api | เท่ากับข้างบน (trustedOrigins) |
+| `MAILER` | api | `resend` / `log` / `memory` |
+| `RESEND_API_KEY` | api | จาก Resend (บังคับเมื่อ `MAILER=resend`) |
+| `MAIL_FROM` | api | `Omega Tickets <onboarding@resend.dev>` |
+
+อัปเดต `env.ts` schema, `.env.example`, README env table และ test `.env.example` ที่มีอยู่แล้ว
+
+## 5. Security checklist
+- OTP หมดอายุ 5 นาที, กรอกผิดได้ 3 ครั้ง, Better Auth rate limit (memory store พอ เพราะ api มี 1 instance)
+- คำตอบของ "ส่ง OTP" เหมือนกันทุกอีเมล (ไม่บอกว่าอีเมลนี้มี booking ไหม)
+- Session cookie: `httpOnly`, `secure`, `sameSite=lax` (ค่าเริ่มต้นของ Better Auth)
+- เทียบอีเมลแบบ `lower()` ทั้งสองฝั่ง
+- `/me/bookings` คืนเฉพาะอีเมลของ session ไม่รับ email จาก query/body
+- route test OTP ไม่มีใน production (mount ตาม `MAILER`)
+
+## 6. Testing (TDD ตาม test matrix)
+
+### api (vitest + Postgres จริง แบบเดียวกับ test เดิม, `MAILER=memory`)
+| เคส | คาดหวัง |
+|---|---|
+| `GET /me/bookings` ไม่มี cookie | 401 |
+| cookie ปลอม / session หมดอายุ | 401 |
+| sign in ด้วย OTP ถูก ➝ `GET /me/bookings` | 200 เห็น booking ของอีเมลนี้ทุกใบ |
+| booking ของอีเมลอื่น | ไม่ติดมา |
+| จองด้วย `Somchai@Example.com` login ด้วย `somchai@example.com` | เห็น (case-insensitive) |
+| OTP ผิด | 400/401 และนับครั้ง |
+| OTP ผิดครบ 3 ครั้ง | ใช้รหัสเดิมไม่ได้แม้ถูก |
+| OTP หมดอายุ (fake timers) | ใช้ไม่ได้ |
+| sign out แล้วเรียกซ้ำ | 401 |
+| `/admin/test/last-otp` เมื่อ `MAILER=resend` | 404 |
+| mailer `resend`: เรียก API ด้วย body ถูก, Resend ตอบ 4xx ➝ error ไม่หลุด OTP ลง log | unit (mock fetch) |
+
+### web (vitest + Testing Library)
+- SignInForm: validate อีเมล/OTP ด้วย zod แสดง error ใต้ช่อง, step เปลี่ยนเมื่อส่ง OTP สำเร็จ, แสดง error เมื่อรหัสผิด
+- MyTickets: list, empty state, ลิงก์ไปแต่ละ `/bookings/[code]`
+
+### e2e (Playwright, WebKit ใน CI)
+1. จองตั๋วด้วย `somchai@example.com` ➝ ไป `/sign-in` ➝ ขอ OTP ➝ อ่านจาก `/admin/test/last-otp` ➝ กรอก ➝ เห็นตั๋วใบนั้นใน `/me/tickets`
+2. เข้า `/me/tickets` ตอนยังไม่ login ➝ ถูกพาไป `/sign-in?next=/me/tickets`
+
+### Postman (ตาม CLAUDE.md)
+1 request ต่อเคส: send OTP 200, sign in 200, OTP ผิด, `/me/bookings` 200 / 401, sign out, พร้อม example response จาก API จริง
+
+## 7. แผนงานและเวลา (ประมาณ)
+
+| # | งาน | เวลา |
+|---|---|---|
+| 1 | schema + migration + index | 1 ชม. |
+| 2 | mailer (resend/log/memory) + test | 1 ชม. |
+| 3 | Better Auth mount + `requireSession` + `GET /me/bookings` + test matrix | 2-3 ชม. |
+| 4 | web: auth client, `/sign-in`, `/me/tickets`, header, skeleton | 3 ชม. |
+| 5 | e2e + Postman + env/README | 2 ชม. |
+| 6 | ตั้ง env บน Railway + สมัคร Resend + smoke test | 1 ชม. |
+| | **รวม** | **~1-1.5 วัน** แยกเป็น 2 PR (api / web) |
+
+### เทียบกับ demo (อังคาร 19:00)
+- เหลือเวลาไม่ถึง 1.5 วัน และยังมีงานอื่นในรอบเดียวกัน (บัคปุ่ม "กำลังล็อคที่นั่ง", กัน back หน้าชำระเงิน, skeleton, RHF + zod) ซึ่งกระทบ flow หลักที่จะ demo ตรง ๆ
+- **แนะนำ: ทำงาน flow หลักให้เสร็จก่อน แล้วค่อย build auth ถ้าเหลือเวลาถึงเช้าวันอังคาร** ถ้าไม่ทัน ใช้ spec นี้ตอบ Q&A ว่า "next step คืออะไร และทำไมเลือกแบบนี้"
+- ถ้า build ก่อน demo: merge เข้า develop ➝ ทดสอบบน UAT ก่อน release ขึ้น main เพราะ migration แตะ DB production
+
+## 8. ความเสี่ยง / ต้องลองก่อน
+| ความเสี่ยง | วิธีลด |
+|---|---|
+| Origin / cookie ของ Better Auth ทำงานผิดเมื่อผ่าน Next rewrite | spike 30 นาทีแรก: sign in บน local ผ่าน `/api/auth` ก่อนเขียนส่วนอื่น |
+| Resend ส่งได้แค่อีเมลเจ้าของบัญชี | demo ด้วยอีเมลของ Prapat, หรือ verify domain (ฟรี 1 domain) |
+| api sleep บน Railway free ทำให้คำขอ OTP แรกช้า | เปิดหน้าเว็บก่อน demo (เหมือนเดิม) |
+| Demo reset ลบ booking ทั้งหมดแต่ session ยังอยู่ | ไม่กระทบ: `/me/bookings` คืน list ว่าง |
+
+## 9. คำถามที่ยังเปิด
+- มี domain ของตัวเองไหม (ถ้ามี ส่ง OTP ถึงทุกคนได้)
+- ต้องการให้ guest checkout เติมอีเมลให้อัตโนมัติเมื่อ login อยู่ไหม (เล็ก แต่นอก scope รอบนี้)
