@@ -64,7 +64,11 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
       ctx.addIssue({ code: 'custom', path: ['MAILER'], message: 'production requires MAILER=resend' });
   })
   ```
-- **จำกัดการส่ง OTP ต่ออีเมล**: rate limit ของ Better Auth นับต่อ IP ไม่กัน email bombing ไปหาเหยื่อคนเดียว และอาจเผา quota Resend ➝ Hono middleware หน้า `POST /auth/email-otp/send-verification-otp` เก็บ Map ใน memory (api มี 1 instance) key = `lower(email)`: 1 ฉบับ/60 วินาที, 5 ฉบับ/ชั่วโมง เกิน ➝ `429` (ใช้กับทุกอีเมลเหมือนกัน จึงไม่บอกว่าอีเมลไหนมีจริง)
+- **จำกัดการส่ง OTP 2 ชั้น** (rate limit ของ Better Auth นับต่อ IP อย่างเดียว ไม่กัน email bombing ไปหาเหยื่อคนเดียว)
+  - **ต่ออีเมล: cooldown 60 วินาทีเท่านั้น** Hono middleware หน้า `POST /auth/email-otp/send-verification-otp` เก็บ Map ใน memory (api มี 1 instance) key = `email.trim().toLowerCase()` เกิน ➝ `429` ใช้กฎเดียวกันทุกอีเมล จึงไม่บอกว่าอีเมลไหนมีจริง
+  - **ต่อ IP: 5 ฉบับ/ชั่วโมง** ผ่าน `rateLimit.customRules` ของ Better Auth (กัน quota Resend หมด)
+  - ไม่ใช้โควตารายชั่วโมงต่ออีเมล เพราะคนร้ายจะล็อกเหยื่อไม่ให้ login ได้ทั้งชั่วโมง แบบนี้เหยื่อรอแค่ 60 วินาที (trade-off ที่ยอมรับ)
+  - Map ไม่โตไม่จำกัด: ทุกคำขอลบ entry ที่เกิน 60 วินาทีก่อน และจำกัดขนาด 10,000 key (เต็ม ➝ `429` ทั้งหมดจนกว่าจะ sweep)
 
 ### 4.2 Schema (Drizzle migration ใหม่)
 - 4 ตารางของ Better Auth: `user`, `session`, `account`, `verification` (generate ด้วย `@better-auth/cli generate` แล้วย้ายเข้า `db/schema.ts`)
@@ -115,7 +119,7 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 - เทียบอีเมลแบบ `lower()` ทั้งสองฝั่ง
 - `/me/bookings` คืนเฉพาะอีเมลของ session ไม่รับ email จาก query/body
 - route test OTP ไม่มีใน production (mount ตาม `MAILER`) และ api ไม่ boot ถ้า production ตั้ง `MAILER` อื่น (fail-closed)
-- ส่ง OTP ได้ 1 ฉบับ/60 วินาที, 5 ฉบับ/ชั่วโมง ต่ออีเมล (กัน email bombing + quota Resend)
+- ส่ง OTP ได้ 1 ฉบับ/60 วินาที ต่ออีเมล และ 5 ฉบับ/ชั่วโมง ต่อ IP (กัน email bombing + quota Resend โดยไม่ล็อกเหยื่อนาน)
 - `?next=` รับเฉพาะ path ภายใน (`safeNext`) กัน open redirect
 
 ## 6. Testing (TDD ตาม test matrix)
@@ -134,8 +138,10 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | sign out แล้วเรียกซ้ำ | 401 |
 | `/admin/test/last-otp` เมื่อ `MAILER=resend` | 404 |
 | parse env `NODE_ENV=production MAILER=memory` (และ `log`) | throw |
-| ขอ OTP อีเมลเดิม 2 ครั้งใน 60 วินาที | ครั้งที่ 2 ได้ 429 |
-| ขอ OTP อีเมลเดิมครั้งที่ 6 ใน 1 ชั่วโมง (fake timers) | 429 |
+| ขอ OTP อีเมลเดิม 2 ครั้งใน 60 วินาที | ครั้งที่ 2 ได้ 429; ผ่านไป 61 วินาที (fake timers) ส่งได้ |
+| `A@x.io ` แล้วตามด้วย `a@x.io` ใน 60 วินาที | 429 (normalize แล้วเป็น key เดียวกัน) |
+| IP เดียวขอ OTP ครั้งที่ 6 ใน 1 ชั่วโมง (อีเมลต่างกัน) | 429 |
+| entry เก่ากว่า 60 วินาที | ถูกลบออกจาก Map (ขนาด Map ลดลง) |
 | อีเมลอื่นตอนอีเมลแรกโดน limit | ยังส่งได้ |
 | mailer `resend`: เรียก API ด้วย body ถูก, Resend ตอบ 4xx ➝ error ไม่หลุด OTP ลง log | unit (mock fetch) |
 
