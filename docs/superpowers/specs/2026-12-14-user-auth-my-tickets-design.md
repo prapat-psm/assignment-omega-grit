@@ -71,8 +71,13 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
   const key = email.trim().toLowerCase();
   if (now - (lastSent.get(key) ?? 0) < 60_000) return rateLimited(c); // 429 ไม่ต่อเวลา
   lastSent.set(key, now); // จอง slot ก่อน await กันคำขอพร้อมกันส่งเมลซ้ำ
-  await next();
-  if (!c.res.ok) lastSent.delete(key); // Resend ล้ม ➝ ขอใหม่ได้ทันที
+  let sent = false;
+  try {
+    await next();
+    sent = c.res.ok;
+  } finally {
+    if (!sent) lastSent.delete(key); // Resend ล้มหรือ throw ➝ ขอใหม่ได้ทันที
+  }
   ```
   - `429` ใช้กฎเดียวกันทุกอีเมล จึงไม่บอกว่าอีเมลไหนมีจริง และ **ไม่ต่อเวลา** (ยิงทุก 59 วินาทีก็ล็อกเหยื่อไม่ได้)
   - ไม่ใช้โควตารายชั่วโมงต่ออีเมล เพราะคนร้ายจะล็อกเหยื่อได้ทั้งชั่วโมง แบบนี้เหยื่อรอแค่ 60 วินาที (trade-off ที่ยอมรับ)
@@ -160,7 +165,7 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | 2 IP ต่างกัน (`x-forwarded-for`) ขอคนละ 5 ครั้ง | นับแยกกัน ไม่โดน 429 |
 | IP จริงเดียวกัน แต่ใส่ `x-forwarded-for: <ปลอม>` ต่างกัน 6 ครั้ง | ครั้งที่ 6 ได้ 429 (นับจากท้าย) |
 | โดน 429 จาก cooldown แล้วรอครบ 60 วินาทีนับจากครั้งที่ส่งสำเร็จ | ส่งได้ (429 ไม่ต่อเวลา) |
-| Resend ตอบ error | คืน slot ขอใหม่ได้ทันที |
+| Resend ตอบ error หรือ mailer throw | คืน slot ขอใหม่ได้ทันที |
 | 2 คำขออีเมลเดียวกันพร้อมกัน (`Promise.all`) | ส่งเมล 1 ฉบับ อีกคำขอได้ 429 |
 | `x-forwarded-for` มี hop น้อยกว่า `TRUSTED_PROXIES` | ใช้ key `unknown` + log error |
 | entry เก่ากว่า 60 วินาที | ถูกลบออกจาก Map (ขนาด Map ลดลง) |
