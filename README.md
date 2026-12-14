@@ -194,8 +194,8 @@ pnpm e2e                          # ต้องตั้ง ADMIN_TOKEN ใน 
 | Service | Source | Config | Variables |
 |---|---|---|---|
 | Postgres | Railway Postgres | - | - |
-| api | repo นี้ | `/apps/api/railway.json` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `ADMIN_TOKEN`, `PORT=4000` |
-| web | repo นี้ | `/apps/web/railway.json` | `API_URL=http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000`, `PORT=3000` |
+| `@omega/api` | repo นี้ | `/apps/api/railway.json` | `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `ADMIN_TOKEN`, `PORT=4000` |
+| `@omega/web` | repo นี้ | `/apps/web/railway.json` | `API_URL=http://${{@omega/api.RAILWAY_PRIVATE_DOMAIN}}:4000`, `PORT=3000` |
 
 ### Environment variables
 
@@ -206,13 +206,13 @@ pnpm e2e                          # ต้องตั้ง ADMIN_TOKEN ใน 
 | `DATABASE_URL` | api | ✅ | runtime | `postgres://booking:booking@localhost:5432/booking` | `${{Postgres.DATABASE_URL}}` |
 | `ADMIN_TOKEN` | api, e2e | ✅ ≥16 ตัว | runtime | ค่าอะไรก็ได้ ≥16 ตัว | `openssl rand -hex 24` |
 | `PORT` | api / web | ไม่ (api 4000, web 3000) | runtime | `4000` | api `4000`, web `3000` |
-| `API_URL` | web | ✅ | **build** + runtime | `http://localhost:4000` | `http://${{api.RAILWAY_PRIVATE_DOMAIN}}:4000` |
+| `API_URL` | web | ✅ | **build** + runtime | `http://localhost:4000` | `http://${{@omega/api.RAILWAY_PRIVATE_DOMAIN}}:4000` |
 | `DATABASE_URL_TEST` | api tests | เฉพาะ `pnpm test` | test | `…/booking_test` | ไม่ใส่ |
 | `ALLOW_SEED` | `db:seed` | ไม่ | script | - | ไม่ใส่ |
 | `E2E_BASE_URL`, `E2E_VIDEO`, `E2E_CHROMIUM_PATH` | e2e | ไม่ | test | ดู `.env.example` | ไม่ใส่ |
 
 - `NODE_ENV`, `HOSTNAME` Dockerfile ตั้งให้แล้ว ไม่ต้องใส่
-- ชื่อใน `${{…}}` ต้องตรงชื่อ service ใน Railway (`Postgres`, `api`) ถ้า service ชื่อ `@omega/api` ค่าจะว่าง กลายเป็น `http://:4000` แล้ว web build พัง ให้เปลี่ยนชื่อ service หรือเลือก reference จาก dropdown
+- ชื่อใน `${{…}}` ต้องตรงชื่อ service ใน Railway ทุกตัวอักษร (ที่ deploy จริงคือ `Postgres`, `@omega/api`, `@omega/web`) ถ้าพิมพ์ผิด ค่าจะว่าง กลายเป็น `http://:4000` แล้ว web build พัง วิธีที่ชัวร์คือพิมพ์ `${{` ในช่อง value แล้วเลือก service + ตัวแปรจาก dropdown ให้ Railway เติมให้
 
 ### Error ที่เจอบ่อยตอน deploy
 
