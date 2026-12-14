@@ -10,8 +10,14 @@ import { StickyBar } from '@/components/StickyBar';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { clientApi } from '@/lib/api';
-import { seatMapPath } from '@/lib/checkout';
-import { clearContact, loadContact, saveContact } from '@/lib/checkout-storage';
+import { closedHoldPath, seatMapPath } from '@/lib/checkout';
+import {
+  clearContact,
+  loadContact,
+  loadHoldOutcome,
+  saveContact,
+  saveHoldOutcome,
+} from '@/lib/checkout-storage';
 
 type Field = keyof ContactInfo;
 type Errors = Partial<Record<Field, string>>;
@@ -32,6 +38,13 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
   const [errors, setErrors] = useState<Errors>({});
   const [expired, setExpired] = useState(false);
   const [leaving, setLeaving] = useState(false);
+
+  // Browser back to a hold that is paid or given back: leave, never show its form again.
+  // Effects re-run each time Next shows this kept-alive page again, not only on first mount.
+  useEffect(() => {
+    const outcome = loadHoldOutcome(hold.holdId);
+    if (outcome) router.replace(closedHoldPath(hold, outcome));
+  }, [hold, router]);
 
   // Back from payment ("แก้ไข"): put what they typed back. Storage exists only in the browser.
   useEffect(() => {
@@ -65,6 +78,7 @@ export function CheckoutStep({ hold }: { hold: Hold }) {
   async function changeSeats() {
     setLeaving(true);
     clearContact(hold.holdId);
+    saveHoldOutcome(hold.holdId, { kind: 'released' });
     // If it fails (offline) the hold still expires by itself: go back anyway.
     await clientApi.del(`/holds/${hold.holdId}`).catch(() => undefined);
     router.push(seatMapPath(hold));

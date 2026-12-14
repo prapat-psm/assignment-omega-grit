@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PaymentPage from '@/app/checkout/[holdId]/payment/page';
 import { PaymentStep } from '@/app/checkout/[holdId]/payment/PaymentStep';
 import { ApiClientError, clientApi, serverApi } from '@/lib/api';
-import { loadContact, saveContact } from '@/lib/checkout-storage';
+import { loadContact, loadHoldOutcome, saveContact, saveHoldOutcome } from '@/lib/checkout-storage';
 import { BOOKING, HOLD } from './fixtures';
 
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -131,6 +131,15 @@ describe('mock payment', () => {
     await payWithPromptPay();
     expect(router.replace).toHaveBeenCalledWith(`/bookings/${BOOKING.code}`);
     expect(loadContact(HOLD.holdId)).toBeNull();
+    expect(loadHoldOutcome(HOLD.holdId)).toEqual({ kind: 'booked', code: BOOKING.code });
+  });
+
+  it('never shows the pay form again for a paid hold (browser back): goes to the e-ticket', () => {
+    sessionStorage.clear();
+    saveHoldOutcome(HOLD.holdId, { kind: 'booked', code: BOOKING.code });
+    render(<PaymentStep hold={HOLD} />);
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(router.replace).toHaveBeenCalledWith(`/bookings/${BOOKING.code}`);
   });
 
   it('shows the expired sheet, never the success page, when the hold ends during payment (410)', async () => {

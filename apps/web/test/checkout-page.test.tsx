@@ -1,11 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Activity } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CheckoutStep } from '@/app/checkout/[holdId]/CheckoutStep';
 import CheckoutPage from '@/app/checkout/[holdId]/page';
 import { ApiClientError, clientApi, serverApi } from '@/lib/api';
-import { loadContact, saveContact } from '@/lib/checkout-storage';
-import { HOLD } from './fixtures';
+import { loadContact, loadHoldOutcome, saveContact, saveHoldOutcome } from '@/lib/checkout-storage';
+import { BOOKING, HOLD } from './fixtures';
 
 const router = { push: vi.fn(), replace: vi.fn() };
 vi.mock('next/navigation', () => ({
@@ -131,6 +132,35 @@ describe('checkout form', () => {
     expect(router.push).toHaveBeenCalledWith(SEAT_MAP);
     expect(del.mock.invocationCallOrder[0]).toBeLessThan(router.push.mock.invocationCallOrder[0]!);
     expect(loadContact(HOLD.holdId)).toBeNull();
+  });
+
+  it('remembers the hold was given back, so browser back leaves this page again', async () => {
+    vi.spyOn(clientApi, 'del').mockResolvedValue(undefined);
+    const ui = (mode: 'visible' | 'hidden') => (
+      <Activity mode={mode}>
+        <CheckoutStep hold={HOLD} />
+      </Activity>
+    );
+    const { rerender } = render(ui('visible'));
+    await userEvent.click(screen.getByRole('button', { name: 'เปลี่ยนที่นั่ง' }));
+    expect(loadHoldOutcome(HOLD.holdId)).toEqual({ kind: 'released' });
+
+    // Next keeps this page hidden; browser back shows the same instance again.
+    rerender(ui('hidden'));
+    rerender(ui('visible'));
+
+    expect(router.replace).toHaveBeenCalledWith(SEAT_MAP);
+  });
+
+  it('goes to the e-ticket instead of the form when this hold was already paid', () => {
+    saveHoldOutcome(HOLD.holdId, { kind: 'booked', code: BOOKING.code });
+    render(<CheckoutStep hold={HOLD} />);
+    expect(router.replace).toHaveBeenCalledWith(`/bookings/${BOOKING.code}`);
+  });
+
+  it('stays on the form while the hold is open', () => {
+    render(<CheckoutStep hold={HOLD} />);
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('still goes back to the seat map when releasing fails (the hold expires anyway)', async () => {
