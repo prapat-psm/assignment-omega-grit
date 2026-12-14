@@ -66,12 +66,13 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
   ```
 - **จำกัดการส่ง OTP 2 ชั้นใน middleware ตัวเดียว** หน้า `POST /auth/email-otp/send-verification-otp` (rate limit ของ Better Auth นับต่อ IP อย่างเดียว ไม่กัน email bombing ไปหาเหยื่อคนเดียว) ลำดับด่านสำคัญ:
   ```ts
-  // 1) IP quota ➝ 2) cooldown อีเมล ➝ 3) ส่งเมล ➝ 4) จดเวลาเฉพาะคำขอที่ส่งสำเร็จ
+  // 1) IP quota ➝ 2) cooldown อีเมล ➝ 3) จอง slot ➝ 4) ส่งเมล ➝ 5) ส่งไม่สำเร็จคืน slot
   if (!ipQuota.allow(ip)) return rateLimited(c); // 5 ฉบับ/ชั่วโมง ต่อ IP (กัน quota Resend)
   const key = email.trim().toLowerCase();
   if (now - (lastSent.get(key) ?? 0) < 60_000) return rateLimited(c); // 429 ไม่ต่อเวลา
+  lastSent.set(key, now); // จอง slot ก่อน await กันคำขอพร้อมกันส่งเมลซ้ำ
   await next();
-  if (c.res.ok) lastSent.set(key, now);
+  if (!c.res.ok) lastSent.delete(key); // Resend ล้ม ➝ ขอใหม่ได้ทันที
   ```
   - `429` ใช้กฎเดียวกันทุกอีเมล จึงไม่บอกว่าอีเมลไหนมีจริง และ **ไม่ต่อเวลา** (ยิงทุก 59 วินาทีก็ล็อกเหยื่อไม่ได้)
   - ไม่ใช้โควตารายชั่วโมงต่ออีเมล เพราะคนร้ายจะล็อกเหยื่อได้ทั้งชั่วโมง แบบนี้เหยื่อรอแค่ 60 วินาที (trade-off ที่ยอมรับ)
@@ -82,7 +83,7 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
     const hops = (c.req.header('x-forwarded-for') ?? '').split(',').map((s) => s.trim()).filter(Boolean);
     const ip = hops.at(-TRUSTED_PROXIES) ?? 'unknown'; // ไม่มี IP ➝ key `unknown` ร่วมกัน (fail-closed)
     ```
-    ใช้ helper เดียวกันกับ Better Auth (`advanced.ipAddress`) ให้นับตรงกัน เชื่อ header ได้เพราะ api ไม่มี public domain (ลบแล้ว) ต้องลองใน spike ว่า Railway + Next ส่ง header นี้มากี่ hop
+    ใช้ helper เดียวกันกับ Better Auth (`advanced.ipAddress`) ให้นับตรงกัน เชื่อ header ได้เพราะ api ไม่มี public domain (ลบแล้ว) ต้องลองใน spike ว่า Railway + Next ส่ง header นี้มากี่ hop และถ้า `hops.length < TRUSTED_PROXIES` (ตั้งค่าผิดหรือย้าย host) ให้ log error ดัง ๆ และใช้ `unknown` แทน ไม่เดา IP เงียบ ๆ
   - Map ใน memory: restart แล้ว cooldown หายเงียบ ๆ (fail-open ได้ไม่เกิน 60 วินาที ยอมรับได้); ถ้า scale เป็น 2 instance ขึ้นไป ย้ายไปตาราง Postgres ที่มี `expires_at` (นอก scope)
 
 ### 4.2 Schema (Drizzle migration ใหม่)
@@ -159,7 +160,9 @@ Browser ──/me/tickets──▶ Next page (server) ──GET /me/bookings + C
 | 2 IP ต่างกัน (`x-forwarded-for`) ขอคนละ 5 ครั้ง | นับแยกกัน ไม่โดน 429 |
 | IP จริงเดียวกัน แต่ใส่ `x-forwarded-for: <ปลอม>` ต่างกัน 6 ครั้ง | ครั้งที่ 6 ได้ 429 (นับจากท้าย) |
 | โดน 429 จาก cooldown แล้วรอครบ 60 วินาทีนับจากครั้งที่ส่งสำเร็จ | ส่งได้ (429 ไม่ต่อเวลา) |
-| Resend ตอบ error | ไม่จด cooldown ขอใหม่ได้ทันที |
+| Resend ตอบ error | คืน slot ขอใหม่ได้ทันที |
+| 2 คำขออีเมลเดียวกันพร้อมกัน (`Promise.all`) | ส่งเมล 1 ฉบับ อีกคำขอได้ 429 |
+| `x-forwarded-for` มี hop น้อยกว่า `TRUSTED_PROXIES` | ใช้ key `unknown` + log error |
 | entry เก่ากว่า 60 วินาที | ถูกลบออกจาก Map (ขนาด Map ลดลง) |
 | อีเมลอื่นตอนอีเมลแรกโดน limit | ยังส่งได้ |
 | mailer `resend`: เรียก API ด้วย body ถูก, Resend ตอบ 4xx ➝ error ไม่หลุด OTP ลง log | unit (mock fetch) |
