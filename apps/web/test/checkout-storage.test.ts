@@ -1,6 +1,12 @@
 import type { ContactInfo } from '@omega/shared';
 import { afterEach, describe, expect, it } from 'vitest';
-import { clearContact, loadContact, saveContact } from '@/lib/checkout-storage';
+import {
+  clearContact,
+  loadContact,
+  loadHoldOutcome,
+  saveContact,
+  saveHoldOutcome,
+} from '@/lib/checkout-storage';
 
 const HOLD_ID = '00000000-0000-4000-8000-0000000000b1';
 const CONTACT: ContactInfo = {
@@ -34,5 +40,31 @@ describe('checkout contact storage', () => {
     saveContact(HOLD_ID, CONTACT);
     clearContact(HOLD_ID);
     expect(loadContact(HOLD_ID)).toBeNull();
+  });
+});
+
+describe('hold outcome storage', () => {
+  it('remembers that a hold was paid, with its booking code', () => {
+    saveHoldOutcome(HOLD_ID, { kind: 'booked', code: 'OMG-K7Q2MX' });
+    expect(loadHoldOutcome(HOLD_ID)).toEqual({ kind: 'booked', code: 'OMG-K7Q2MX' });
+  });
+
+  it('remembers that a hold was given back to pick other seats', () => {
+    saveHoldOutcome(HOLD_ID, { kind: 'released' });
+    expect(loadHoldOutcome(HOLD_ID)).toEqual({ kind: 'released' });
+  });
+
+  it('returns null for an open hold', () => {
+    saveHoldOutcome('another-hold', { kind: 'released' });
+    expect(loadHoldOutcome(HOLD_ID)).toBeNull();
+  });
+
+  it.each([
+    ['broken JSON', '{not json'],
+    ['unknown kind', JSON.stringify({ kind: 'lost' })],
+    ['a code that is not a booking code', JSON.stringify({ kind: 'booked', code: '../admin' })],
+  ])('returns null for %s instead of trusting it', (_name, raw) => {
+    sessionStorage.setItem(`hold-outcome:${HOLD_ID}`, raw);
+    expect(loadHoldOutcome(HOLD_ID)).toBeNull();
   });
 });
