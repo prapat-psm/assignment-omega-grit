@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { paymentMethodLabel, seatList, seatMapPath } from '@/lib/checkout';
+import { closedHoldPath, paymentMethodLabel, seatList, seatMapPath } from '@/lib/checkout';
 import { HOLD } from './fixtures';
 
 describe('checkout helpers', () => {
@@ -7,6 +7,13 @@ describe('checkout helpers', () => {
     expect(seatMapPath(HOLD)).toBe(
       `/events/${HOLD.event.slug}/zones/${HOLD.zoneId}?qty=${HOLD.seats.length}`,
     );
+  });
+
+  it('sends a paid hold to its ticket and a released one back to the seat map', () => {
+    expect(closedHoldPath(HOLD, { kind: 'booked', code: 'OMG-K7Q2MX' })).toBe(
+      '/bookings/OMG-K7Q2MX',
+    );
+    expect(closedHoldPath(HOLD, { kind: 'released' })).toBe(seatMapPath(HOLD));
   });
 
   it('lists seats as "A1, A2"', () => {
