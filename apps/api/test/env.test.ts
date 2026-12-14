@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parseEnv as parseDotenv } from 'node:util';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loadDbEnv, loadEnv, parseEnv } from '../src/env';
 
@@ -55,5 +57,12 @@ describe('loadEnv', () => {
 describe('loadDbEnv', () => {
   it('needs only DATABASE_URL (migrate and seed scripts do not need ADMIN_TOKEN)', () => {
     expect(loadDbEnv({ DATABASE_URL: 'postgres://x' })).toEqual({ DATABASE_URL: 'postgres://x' });
+  });
+});
+
+describe('.env.example', () => {
+  it('holds every api variable with a valid value, so `cp .env.example .env` just works', () => {
+    const file = readFileSync(new URL('../../../.env.example', import.meta.url), 'utf8');
+    expect(() => parseEnv(parseDotenv(file))).not.toThrow();
   });
 });
