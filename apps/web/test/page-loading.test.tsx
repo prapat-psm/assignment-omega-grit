@@ -8,6 +8,8 @@ import HomeLoading from '@/app/loading';
 function busyStatus() {
   const status = screen.getByRole('status', { name: 'กำลังโหลด' });
   expect(status).toHaveAttribute('aria-busy', 'true');
+  // The status wraps <main>, so screen readers keep the main landmark while loading.
+  expect(status).toContainElement(screen.getByRole('main'));
   return status;
 }
 
