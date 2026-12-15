@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
+import { ComponentGallery } from './ComponentGallery';
+import { Section } from './Section';
 
 export const metadata: Metadata = {
   title: 'UI preview · Omega Concert',
@@ -26,16 +29,7 @@ const colors = [
   { token: 'seat-booked', cls: 'bg-seat-booked' },
 ];
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-h2 font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-/** Design system preview: check tokens and primitives at 375 / 768 / 1280 px. */
+/** Design system preview: tokens, primitives and every component, at 375 / 768 / 1440 px. */
 export default function UiPreviewPage() {
   return (
     <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 py-6">
@@ -105,6 +99,11 @@ export default function UiPreviewPage() {
           />
         </div>
       </Section>
+
+      {/* Countdown reads the device clock: render the gallery per visit, not at build time. */}
+      <Suspense>
+        <ComponentGallery />
+      </Suspense>
     </main>
   );
 }
