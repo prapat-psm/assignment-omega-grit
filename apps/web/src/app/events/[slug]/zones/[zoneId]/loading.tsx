@@ -23,7 +23,7 @@ export default function SeatLoading() {
           className="overflow-hidden rounded-card border border-border bg-surface p-4"
         >
           <div className="mx-auto flex w-max min-w-full flex-col items-center gap-1.5">
-            <Skeleton className="mb-3 h-6 w-full rounded-control" />
+            <Skeleton className="mb-3 h-8 w-full rounded-control" />
             {Array.from({ length: ROWS }, (_, r) => (
               <div key={r} data-skeleton="seat-row" className="flex items-center gap-1.5">
                 <span className="w-5" />

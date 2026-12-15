@@ -38,7 +38,7 @@ export default function EventLoading() {
         <section className="flex flex-col gap-4">
           <h2 className="text-h2 font-semibold">เลือกโซน</h2>
           <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-3">
-            <Skeleton className="mb-2 h-10 w-4/5 rounded-control" />
+            <Skeleton className="mb-2 h-12 w-4/5 rounded-control md:h-14" />
             {/* Same padding and two text lines as a ZoneMap button, so each block is as tall. */}
             {ZONE_WIDTHS.map((w) => (
               <div
