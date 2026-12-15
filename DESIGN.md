@@ -31,7 +31,7 @@
 
 | ไฟล์ | ใช้เมื่อ | ข้อความ |
 |---|---|---|
-| `app/loading.tsx` | โหลดข้อมูลฝั่ง server | header + หัวข้อ + skeleton การ์ด 3 ใบ (`role="status"`, `aria-busy`) · หน้าอื่นมี `loading.tsx` ของตัวเอง (§7) |
+| `app/(home)/loading.tsx` | โหลดข้อมูลฝั่ง server | header + หัวข้อ + skeleton การ์ด 3 ใบ (`role="status"`, `aria-busy`) · หน้าอื่นมี `loading.tsx` ของตัวเอง (§7) |
 | `app/not-found.tsx` | 404: ไม่มี event/โซน, `notFound()` | `ไม่พบหน้าที่ต้องการ` + ปุ่ม `กลับหน้าแรก` |
 | `app/error.tsx` | API 5xx / เน็ตหลุดตอน render | `โหลดข้อมูลไม่สำเร็จ` + ปุ่ม `ลองใหม่` |
 | `app/global-error.tsx` | layout พังทั้งแอป | เหมือน `error.tsx` |
@@ -72,7 +72,7 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 |---|---|---|---|
 | `ui/Button` | ✅ มีแล้ว | ทุกหน้า | `variant`: primary / secondary / ghost · `loading` = disabled + spinner + `aria-busy` |
 | `ui/Input` | ✅ มีแล้ว | 4 | `label` อยู่บน, `error` อยู่ล่าง (`role="alert"`, `aria-invalid`) |
-| `EventCard` | ✅ มีแล้ว | 1 | default / sold out; skeleton อยู่ใน `app/loading.tsx` |
+| `EventCard` | ✅ มีแล้ว | 1 | default / sold out; skeleton อยู่ใน `app/(home)/loading.tsx` |
 | `ZoneMap` | ✅ มีแล้ว | 2 | stage บนสุด; เลือกแล้ว = กรอบขาว + check; โซนเต็ม = disabled |
 | `QtyPicker` | ✅ มีแล้ว | 2 | 1..min(6, ที่ว่าง) |
 | `SeatMap`, `SeatButton`, `SeatGlyph` | ✅ มีแล้ว | 3 | 4 สถานะแยกด้วย**รูปร่าง**: กรอบ = ว่าง, ✓ = ที่เลือก, ลายทแยง = กำลังถูกจอง, ✕ = จองแล้ว · legend ใช้ `SeatGlyph` ตัวเดียวกับผัง |
@@ -122,7 +122,7 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 | State | ต้องมี | โค้ด / Figma |
 |---|---|---|
-| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) ขนาด/ระยะเท่าหน้าจริง กัน layout shift · ใช้ `ui/Skeleton` + `StickyBarSkeleton` | `app/loading.tsx` (หน้า 1, frame `1a`) · `events/[slug]/loading.tsx` (หน้า 2, `2c`) · `events/[slug]/zones/[zoneId]/loading.tsx` (หน้า 3, `3c`) · `checkout/[holdId]/loading.tsx` (หน้า 4) · `checkout/[holdId]/payment/loading.tsx` (หน้า 4b) · `bookings/[code]/loading.tsx` (หน้า 5) |
+| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) ขนาด/ระยะเท่าหน้าจริง กัน layout shift · ใช้ `ui/Skeleton` + `StickyBarSkeleton` | `app/(home)/loading.tsx` (หน้า 1, frame `1a`) · `events/[slug]/(event)/loading.tsx` (หน้า 2, `2c`) · `events/[slug]/zones/[zoneId]/loading.tsx` (หน้า 3, `3c`) · `checkout/[holdId]/(form)/loading.tsx` (หน้า 4) · `checkout/[holdId]/payment/loading.tsx` (หน้า 4b) · `bookings/[code]/loading.tsx` (หน้า 5) |
 | Empty | ข้อความ + ทางไปต่อ | frame `1b` |
 | Error | ข้อความภาษาคน + ปุ่มลองใหม่ (ห้ามโชว์ error code ดิบ) | `app/error.tsx` · frame `0b` |
 | 404 | ข้อความ + ปุ่มกลับหน้าแรก | `app/not-found.tsx` · frame `0a` |
