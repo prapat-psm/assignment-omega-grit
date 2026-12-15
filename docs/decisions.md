@@ -180,5 +180,8 @@ feature/seat-map ─PR (rebase)─▶ develop (UAT) ─PR release (merge commit)
 | ปุ่ม "กำลังล็อกที่นั่ง" ค้างหลังกลับมาเปลี่ยนที่นั่ง | `cacheComponents` ของ Next 16 เก็บหน้าที่ออกไปแล้วไว้ใน `<Activity hidden>` และคืน state เดิมตอนกลับมา | reset state ชั่วคราวใน cleanup ของ `useLayoutEffect` และเช็กใหม่ใน `useEffect` (รันใหม่ทุกครั้งที่หน้าแสดง) |
 | กด back หลังจ่ายเงินแล้วกลับไปหน้าจ่ายได้อีก | สาเหตุเดียวกัน | จำในแท็บว่า hold นี้จบแล้ว (จ่ายแล้ว/คืนแล้ว) แล้วพาออกจาก checkout + e2e ครอบไว้ |
 | skeleton หน้า 2 ไม่ render | import ค่าจาก component ฝั่ง client มาใช้ใน server | ย้าย `ZONE_WIDTHS` ไป module ธรรมดา `lib/zone-layout` |
+| เปิดหน้า 2-5 ตรงๆ แล้วเห็น skeleton หน้าแรกก่อน (หน้า 3 เห็น 3 ชั้น) | `loading.tsx` ของหน้าแม่ครอบหน้าลูกด้วย และ `cacheComponents` ตัด static shell ที่ boundary ชั้นนอกสุดเหนือ param ที่ยังไม่รู้ | ย้ายหน้าที่มีหน้าลูกเข้า route group `(home)`, `(event)`, `(form)` ให้ 1 หน้า = skeleton ชั้นเดียว (URL เดิม) |
+| skeleton โหลดเสร็จแล้วเนื้อหายังขยับ | แท่ง skeleton สูงตายตัว (h-4, h-7) ไม่เท่า line-height จริงของ text | `SkeletonText` รับ text class จริง แล้ววัดด้วย Playwright ที่ 375/1440 จนไม่มีอะไรขยับเกิน 1px |
+| ชื่องานหลุดลงมาทับผังโซนบนจอกว้าง | container ใน cover ใช้ `size-full` ซึ่ง WebKit คิดความสูงจาก aspect 16:9 (810px) ไม่ใช่ `max-h` 420px | ใช้ `absolute inset-0` แทน |
 | SSE ไม่ไหลผ่าน proxy | gzip กัก stream | `Cache-Control: no-transform` บน stream + e2e พิสูจน์ผ่าน proxy จริง |
 | web build พังบน Railway | `API_URL` ว่าง (ดู §10) | ใช้ private host ตรงๆ + env schema ตอน build |
