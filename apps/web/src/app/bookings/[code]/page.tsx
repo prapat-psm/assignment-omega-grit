@@ -28,7 +28,7 @@ export default async function BookingPage({ params }: Props) {
   const { event } = booking;
 
   return (
-    <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-4 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-120 flex-1 flex-col gap-4 px-4 py-6">
       <header className="flex flex-col items-center gap-2 text-center">
         <span
           aria-hidden

@@ -31,11 +31,11 @@
 
 | ไฟล์ | ใช้เมื่อ | ข้อความ |
 |---|---|---|
-| `app/loading.tsx` | โหลดข้อมูลฝั่ง server | header + หัวข้อ + skeleton การ์ด 3 ใบ (`role="status"`, `aria-busy`) · หน้าอื่นมี `loading.tsx` ของตัวเอง (§7) |
+| `app/(home)/loading.tsx` | โหลดข้อมูลฝั่ง server | header + หัวข้อ + skeleton การ์ด 3 ใบ (`role="status"`, `aria-busy`) · หน้าอื่นมี `loading.tsx` ของตัวเอง (§7) |
 | `app/not-found.tsx` | 404: ไม่มี event/โซน, `notFound()` | `ไม่พบหน้าที่ต้องการ` + ปุ่ม `กลับหน้าแรก` |
 | `app/error.tsx` | API 5xx / เน็ตหลุดตอน render | `โหลดข้อมูลไม่สำเร็จ` + ปุ่ม `ลองใหม่` |
 | `app/global-error.tsx` | layout พังทั้งแอป | เหมือน `error.tsx` |
-| `app/dev/ui/page.tsx` | ดู token + ปุ่ม + input (dev เท่านั้น, `noindex`) | - |
+| `app/dev/ui/page.tsx` | ดู token + ทุก component ใน `components/` ด้วยข้อมูลตัวอย่าง (dev เท่านั้น, `noindex`) | - |
 
 ### ห้ามทำ (out of scope): ห้ามเพิ่มแม้จะดูดี
 - Login, สมัครสมาชิก, โปรไฟล์, "ตั๋วของฉัน", admin UI
@@ -72,18 +72,21 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 |---|---|---|---|
 | `ui/Button` | ✅ มีแล้ว | ทุกหน้า | `variant`: primary / secondary / ghost · `loading` = disabled + spinner + `aria-busy` |
 | `ui/Input` | ✅ มีแล้ว | 4 | `label` อยู่บน, `error` อยู่ล่าง (`role="alert"`, `aria-invalid`) |
-| `EventCard` | ✅ มีแล้ว | 1 | default / sold out; skeleton อยู่ใน `app/loading.tsx` |
-| `ZoneMap` | ✅ มีแล้ว | 2 | stage บนสุด; เลือกแล้ว = กรอบขาว + check; โซนเต็ม = disabled |
+| `ui/Skeleton`, `SkeletonText` | ✅ มีแล้ว | ทุก loading | `SkeletonText` รับ text class จริง (`text-h2`, `text-sm`…) แถวจึงสูงเท่าบรรทัดจริง · `bar` = ความกว้างแท่ง |
+| `EventCard` | ✅ มีแล้ว | 1 | default / sold out; skeleton อยู่ใน `app/(home)/loading.tsx` |
+| `ZoneMap` | ✅ มีแล้ว | 2 | `Stage` บนสุด; เลือกแล้ว = กรอบขาว + check; โซนเต็ม = disabled |
+| `Stage` | ✅ มีแล้ว | 2, 3 | ป้าย STAGE ของผังโซนและผังที่นั่ง: ขอบบนขาวเหมือนไฟเวที ไล่สีลง `surface-2` ตัวหนาสีขาว (contrast ≥ 5.8:1) · `size="zones"` สูง 48px (md 56px) · `size="seats"` สูง 32px · `aria-hidden` |
 | `QtyPicker` | ✅ มีแล้ว | 2 | 1..min(6, ที่ว่าง) |
 | `SeatMap`, `SeatButton`, `SeatGlyph` | ✅ มีแล้ว | 3 | 4 สถานะแยกด้วย**รูปร่าง**: กรอบ = ว่าง, ✓ = ที่เลือก, ลายทแยง = กำลังถูกจอง, ✕ = จองแล้ว · legend ใช้ `SeatGlyph` ตัวเดียวกับผัง |
-| `StickyBar` | ✅ มีแล้ว | 2, 3, 4, 4b | CTA หลัก 1 ปุ่มต่อหน้า |
+| `StickyBar`, `StickyBarSkeleton` | ✅ มีแล้ว | 2, 3, 4, 4b | CTA หลัก 1 ปุ่มต่อหน้า · เป็น `<footer>` ต่อท้าย `<main>` (ไม่อยู่ข้างใน) พื้นหลังเต็มจอ เนื้อหาข้างในกว้างเท่า container: `width="page"` 1440px / `"narrow"` 640px (หน้า 4, 4b) |
 | `Toast` | ✅ มีแล้ว | 3, 4, 4b | info / danger / success · ลอยบนสุด · ปุ่มปิด 44px |
 | `Countdown` | ✅ มีแล้ว | 4, 4b | ใช้ `serverNow` ชดเชยนาฬิกาเครื่อง; < 60 วิ = warning; 0 = expired · `variant`: card (หน้า 4) / pill (หน้า 4b) |
 | `ExpiredSheet` | ✅ มีแล้ว | 4, 4b | bottom sheet `หมดเวลาจองที่นั่ง` + ปุ่ม `เลือกที่นั่งใหม่` |
 | `PaymentMethodPicker` | ✅ มีแล้ว | 4b | PromptPay / บัตร / Mobile banking (ทั้งหมดจำลอง) |
 | `MockBanner` | ✅ มีแล้ว | 4b, 5 | `โหมดจำลอง · ไม่มีการตัดเงินจริง` ห้ามเอาออก |
-| `TicketQr` | ✅ มีแล้ว | 4b, 5 | QR บนพื้นขาวเสมอ · ใส่ path (`/bookings/…`) แล้วจะกลายเป็น URL เต็มของเว็บ · หน้า 4b ใช้เป็น QR PromptPay ตัวอย่าง |
-| `OrderSummary` | ✅ มีแล้ว | 4, 4b | event, โซน, ที่นั่ง, ราคา × จำนวน, ค่าธรรมเนียม ฿0, รวม |
+| `TicketQr` | ✅ มีแล้ว | 4b, 5 | QR บนพื้นขาวเสมอ · ใส่ path (`/bookings/…`) แล้วจะกลายเป็น URL เต็มของเว็บ · หน้า 4b ใช้เป็น QR PromptPay ตัวอย่าง · กล่องเป็นสี่เหลี่ยมจัตุรัสเสมอ (ไม่ยืดตอน QR สร้างเสร็จ) |
+| `OrderSummary`, `OrderSummarySkeleton` | ✅ มีแล้ว | 4, 4b | event, โซน, ที่นั่ง, ราคา × จำนวน, ค่าธรรมเนียม ฿0, รวม |
+| `PaymentSkeleton` | ✅ มีแล้ว | 4b | skeleton หน้า 4b ใช้ทั้งใน `loading.tsx` และตอน `PaymentStep` รออ่านข้อมูลผู้จอง |
 
 **Library ที่ใช้ได้:** Next.js, Tailwind, `qrcode`, `clsx` · **ห้ามเพิ่ม** UI kit (MUI, Chakra, Ant), animation lib, icon pack ใหญ่ โดยไม่ถามก่อน (ไอคอนใช้ inline SVG หรือ `lucide-react` ตัวเดียว)
 
@@ -112,9 +115,10 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 ## 6. Layout + responsive
 
-- Figma วาดที่ 390 (มือถือ) และ 1280 (desktop) แต่โค้ดต้อง **ตรวจที่ 375 ก่อน** แล้วดู 768 และ 1280 (เนื้อหา max-width 1120 จัดกึ่งกลาง)
+- Figma วาดที่ 390 (มือถือ) และ 1280 (desktop) แต่โค้ดต้อง **ตรวจที่ 375 ก่อน** แล้วดู 768, 1280 และ 1440 (เนื้อหา max-width 1440 จัดกึ่งกลาง)
+- Cover หน้า 2 กว้างเต็มจอ (16:9 สูงสุด 420px) ส่วนปุ่มกลับและชื่องานอยู่ใน container 1440 · checkout (หน้า 4, 4b) กว้าง 640 · e-ticket (หน้า 5) กว้าง 480
 - Padding ข้างจอ 16px · ปุ่ม ≥ 48px (`min-h-12`) · touch target ≥ 44px (ที่นั่ง 32px แต่เลื่อน/ซูมได้)
-- Sticky bar สูง 72px (`min-h-18`) + `env(safe-area-inset-bottom)`
+- Sticky bar สูง 72px (`min-h-18`) + `env(safe-area-inset-bottom)` · เป็น `<footer>` หลัง `<main>` พื้นหลังเต็มจอ
 - ผังที่นั่งกว้างกว่าจอได้: scroll แนวนอนภายในกล่อง (`overflow-x-auto`) ห้ามทำให้ทั้งหน้า scroll แนวนอน
   มือถือเห็นประมาณ 7 ที่ต่อแถว มีเงาจางที่ขอบขวาบอกว่าเลื่อนได้ · desktop เห็นครบ 12 ที่ + การ์ดสรุปด้านขวา
 
@@ -122,7 +126,7 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 | State | ต้องมี | โค้ด / Figma |
 |---|---|---|
-| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) ขนาด/ระยะเท่าหน้าจริง กัน layout shift · ใช้ `ui/Skeleton` + `StickyBarSkeleton` | `app/loading.tsx` (หน้า 1, frame `1a`) · `events/[slug]/loading.tsx` (หน้า 2, `2c`) · `events/[slug]/zones/[zoneId]/loading.tsx` (หน้า 3, `3c`) · `checkout/[holdId]/loading.tsx` (หน้า 4) · `checkout/[holdId]/payment/loading.tsx` (หน้า 4b) · `bookings/[code]/loading.tsx` (หน้า 5) |
+| Loading | skeleton (ไม่ใช่ spinner เต็มจอ) ขนาด/ระยะเท่าหน้าจริง กัน layout shift (ตรวจที่ 375 และ 1440 ต้องไม่ขยับเกิน 1px) · ใช้ `ui/Skeleton` + `SkeletonText` + `StickyBarSkeleton` · 1 หน้า = skeleton ชั้นเดียว (หน้าที่มีหน้าลูกอยู่ใน route group `(home)`, `(event)`, `(form)`) | `app/(home)/loading.tsx` (หน้า 1, frame `1a`) · `events/[slug]/(event)/loading.tsx` (หน้า 2, `2c`) · `events/[slug]/zones/[zoneId]/loading.tsx` (หน้า 3, `3c`) · `checkout/[holdId]/(form)/loading.tsx` (หน้า 4) · `checkout/[holdId]/payment/loading.tsx` (หน้า 4b) · `bookings/[code]/loading.tsx` (หน้า 5) |
 | Empty | ข้อความ + ทางไปต่อ | frame `1b` |
 | Error | ข้อความภาษาคน + ปุ่มลองใหม่ (ห้ามโชว์ error code ดิบ) | `app/error.tsx` · frame `0b` |
 | 404 | ข้อความ + ปุ่มกลับหน้าแรก | `app/not-found.tsx` · frame `0a` |

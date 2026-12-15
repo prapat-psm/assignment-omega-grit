@@ -2,16 +2,16 @@
 
 import { formatSatang, type ZoneWithAvailability } from '@omega/shared';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { QtyPicker } from '@/components/QtyPicker';
 import { StickyBar } from '@/components/StickyBar';
 import { Button } from '@/components/ui/Button';
 import { ZoneMap } from '@/components/ZoneMap';
 
-type Props = { slug: string; zones: ZoneWithAvailability[] };
+type Props = { slug: string; zones: ZoneWithAvailability[]; children?: ReactNode };
 
-/** Pick a zone and a ticket count, then go to that zone's seat map. */
-export function ZoneStep({ slug, zones }: Props) {
+/** Pick a zone and a ticket count, then go to that zone's seat map. `children` opens <main>. */
+export function ZoneStep({ slug, zones, children }: Props) {
   const [zoneId, setZoneId] = useState<string>();
   const [qty, setQty] = useState(1);
   const zone = zones.find((z) => z.id === zoneId);
@@ -26,19 +26,22 @@ export function ZoneStep({ slug, zones }: Props) {
 
   return (
     <>
-      <section aria-labelledby="zone-heading" className="flex flex-col gap-4">
-        <h2 id="zone-heading" className="text-h2 font-semibold">
-          เลือกโซน
-        </h2>
-        {allSoldOut && <p className="text-text-muted">บัตรงานนี้ขายหมดทุกโซนแล้ว</p>}
-        <ZoneMap zones={zones} selectedId={zoneId} onSelect={selectZone} />
-      </section>
-      <section aria-labelledby="qty-heading" className="flex flex-col gap-3 pb-6">
-        <h2 id="qty-heading" className="text-h2 font-semibold">
-          จำนวนบัตร
-        </h2>
-        <QtyPicker value={qty} max={zone?.availableSeats ?? Infinity} onChange={setQty} />
-      </section>
+      <main className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 px-4 py-4">
+        {children}
+        <section aria-labelledby="zone-heading" className="flex flex-col gap-4">
+          <h2 id="zone-heading" className="text-h2 font-semibold">
+            เลือกโซน
+          </h2>
+          {allSoldOut && <p className="text-text-muted">บัตรงานนี้ขายหมดทุกโซนแล้ว</p>}
+          <ZoneMap zones={zones} selectedId={zoneId} onSelect={selectZone} />
+        </section>
+        <section aria-labelledby="qty-heading" className="flex flex-col gap-3 pb-6">
+          <h2 id="qty-heading" className="text-h2 font-semibold">
+            จำนวนบัตร
+          </h2>
+          <QtyPicker value={qty} max={zone?.availableSeats ?? Infinity} onChange={setQty} />
+        </section>
+      </main>
       <StickyBar>
         {zone ? (
           <div className="flex flex-col">

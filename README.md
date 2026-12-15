@@ -35,6 +35,8 @@
 
 ## 3. วิธี Run Backend
 
+> คู่มือรันในเครื่องแบบทีละขั้น (Docker, `.env`, test, e2e, error ที่เจอบ่อย): [docs/local-setup.md](docs/local-setup.md)
+
 **ต้องมี:** Node 22.9+ (หรือ 24 เหมือน Dockerfile), pnpm 10 (`corepack enable`), Docker
 
 ```bash
@@ -255,3 +257,18 @@ pnpm e2e                          # ต้องตั้ง ADMIN_TOKEN ใน 
 assignment นี้ใช้ monorepo เพราะทำคนเดียวและเวลาสั้น ถ้าเป็นงานจริงหลายทีม จะแยกเป็น `booking-web`, `booking-api` (เจ้าของ DB migration), `booking-contracts` (OpenAPI spec + client ที่ generate ออกมา) และ `booking-infra` แล้วให้ FE กับ BE ตกลงกันผ่าน contract ที่มี version แทนการ import โค้ดกันตรงๆ ถ้ามี breaking change CI จะพังก่อนขึ้น production
 
 รายละเอียด: [docs/production-polyrepo.md](docs/production-polyrepo.md)
+
+## 10. ทำงานยังไง และตัดสินใจอะไรบ้าง
+
+```
+โจทย์ ➝ research ระบบจริงในไทย ➝ design spec ➝ plan 11 tasks ➝ ทีละ task: TDD ➝ PR ➝ CI + AI coach ➝ merge develop
+➝ release PR develop ➝ main ➝ tag ➝ Railway ➝ smoke test ➝ แก้ bug ➝ release ใหม่
+```
+
+| เอกสาร | อ่านเมื่อ |
+|---|---|
+| [docs/decisions.md](docs/decisions.md) | อยากรู้ว่าทำไมเลือก stack, วิธีกันจองซ้ำ, SSE, Railway และยอมแลกอะไร |
+| [docs/timeline.md](docs/timeline.md) | ลำดับงาน 11 tasks, PR ทุกตัว, deploy และ bug ที่เจอหลัง deploy |
+| [docs/coach-lessons.md](docs/coach-lessons.md) | สิ่งที่ AI coach ชี้ในแต่ละ PR และเราทำอะไรกับมัน |
+| [docs/superpowers/specs/](docs/superpowers/specs/) · [plans/](docs/superpowers/plans/) | design spec และ plan ฉบับเต็ม |
+| [docs/conventions/](docs/conventions/) | กติกา branch, commit, PR, version |

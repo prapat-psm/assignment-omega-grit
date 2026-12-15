@@ -35,7 +35,7 @@ export default async function SeatPage({ params, searchParams }: Props) {
   if (qty === null) redirect(`/events/${event.slug}`);
 
   return (
-    <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-4 px-4 py-3">
+    <SeatStep slug={event.slug} eventId={event.id} zone={zone} qty={qty} initialSeats={seats}>
       <header className="flex items-center gap-3">
         <Link
           href={`/events/${event.slug}`}
@@ -55,7 +55,6 @@ export default async function SeatPage({ params, searchParams }: Props) {
           </p>
         </div>
       </header>
-      <SeatStep slug={event.slug} eventId={event.id} zone={zone} qty={qty} initialSeats={seats} />
-    </main>
+    </SeatStep>
   );
 }

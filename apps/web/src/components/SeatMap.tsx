@@ -2,6 +2,7 @@
 
 import type { Seat } from '@omega/shared';
 import type { CSSProperties } from 'react';
+import { Stage } from './Stage';
 import { SEAT_STATE_LABEL, SeatButton, SeatGlyph, type SeatVisual } from './SeatButton';
 
 export type SeatMapProps = {
@@ -43,12 +44,7 @@ export function SeatMap({ seats, qty, selected, onToggle, zoneColor }: SeatMapPr
         className="overflow-x-auto overscroll-x-contain rounded-card border border-border bg-surface p-4"
       >
         <div className="mx-auto flex w-max min-w-full flex-col items-center gap-1.5">
-          <div
-            aria-hidden
-            className="mb-3 flex h-6 w-full items-center justify-center rounded-control bg-surface-2 text-xs font-semibold tracking-[0.3em] text-text-muted"
-          >
-            STAGE
-          </div>
+          <Stage size="seats" />
           {byRow(seats).map(([label, row]) => (
             <div
               key={label}

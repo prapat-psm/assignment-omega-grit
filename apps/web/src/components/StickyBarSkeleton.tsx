@@ -1,10 +1,17 @@
+import type { ComponentProps } from 'react';
 import { StickyBar } from '@/components/StickyBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 
 /** StickyBar with grey price + CTA blocks, so the bar never jumps in when the page loads. */
-export function StickyBarSkeleton({ price = true }: { price?: boolean }) {
+export function StickyBarSkeleton({
+  price = true,
+  width,
+}: {
+  price?: boolean;
+  width?: ComponentProps<typeof StickyBar>['width'];
+}) {
   return (
-    <StickyBar>
+    <StickyBar width={width}>
       <div data-skeleton="sticky" className="flex flex-1 items-center justify-between gap-4">
         {price && (
           <div className="flex flex-col gap-1.5">

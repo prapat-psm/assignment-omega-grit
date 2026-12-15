@@ -51,7 +51,7 @@ Token ทั้งหมดใน §1 นำไปใช้ใน `apps/web/src/
 - Shadow: ไม่ใช้เงาบนพื้นเข้ม ใช้ `border` + glow ของ primary (`0 0 24px #E11D6355`) เฉพาะ CTA หลัก
 
 ### Layout
-- Mobile-first ออกแบบที่ 375×812 ก่อน แล้วค่อยขยายไป tablet 768 และ desktop 1280 (max-width 1120 จัดกึ่งกลาง)
+- Mobile-first ออกแบบที่ 375×812 ก่อน แล้วค่อยขยายไป tablet 768 และ desktop 1280 (max-width 1440 จัดกึ่งกลาง)
 - Padding ข้างจอ 16px; ปุ่มสูงอย่างน้อย 48px; touch target ขั้นต่ำ 44px (ยกเว้นปุ่มที่นั่งที่ใช้ 32px แต่ซูมได้)
 - Sticky bottom bar สูง 72px + safe-area-inset-bottom
 
@@ -147,7 +147,7 @@ Sample events: "Neon Pulse Live 2026" by "The Midnight Echo", Impact Arena; "Sia
 Screen 2 — Event detail with zone selection.
 - Hero: poster full width with dark gradient at the bottom, back arrow top-left, title + artist over the gradient.
 - Info row chips: date/time, venue.
-- Section "เลือกโซน": a simplified stage map. A wide rounded bar labeled "STAGE" at top,
+- Section "เลือกโซน": a simplified stage map. A wide rounded "STAGE" bar at top (bright white top edge, white bold text),
   below it zone blocks arranged like a theatre: VIP (front, center, purple), GOLD (middle, wider, yellow),
   SILVER (back, widest, gray). Each block shows zone name, "฿6,500" and "ว่าง 28 ที่".
   Selected zone has a 2px white outline and a check badge; a sold-out zone is desaturated with "เต็ม".
@@ -163,7 +163,7 @@ Screen 2 — Event detail with zone selection.
 ```
 Screen 3 — Seat map for one zone (most important screen; make it excellent on 375px).
 - Top bar: back arrow, title "GOLD · ฿4,500", subtitle "เลือก 2 ที่นั่ง".
-- Thin "STAGE" bar at top of the map area.
+- Bold "STAGE" bar at top of the map area: bright white top edge like stage lights fading into the bar, white bold text.
 - Seat grid: rows E–J, 12 seats per row, row letter at the left of each row, small aisle gap after seat 6.
   Seats are 32px rounded squares with 6px gap; map scrolls horizontally if wider than the screen, with pinch-zoom hint
   "ใช้สองนิ้วเพื่อซูม".

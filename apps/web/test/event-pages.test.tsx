@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import HomePage from '@/app/page';
-import EventDetailPage from '@/app/events/[slug]/page';
-import { ZoneStep } from '@/app/events/[slug]/ZoneStep';
+import HomePage from '@/app/(home)/page';
+import EventDetailPage from '@/app/events/[slug]/(event)/page';
+import { ZoneStep } from '@/app/events/[slug]/(event)/ZoneStep';
 import { ApiClientError, serverApi } from '@/lib/api';
 import { EVENT, ZONES } from './fixtures';
 
@@ -46,6 +46,17 @@ describe('event detail page (/events/[slug])', () => {
     expect(screen.getByText('ส. 16 ม.ค. 2027 · 19:00')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'ผังโซน' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'กลับหน้ารายการงาน' })).toHaveAttribute('href', '/');
+  });
+
+  it('puts the CTA footer after <main>, not inside it', async () => {
+    getSpy.mockResolvedValue(EVENT);
+    render(await EventDetailPage(props(EVENT.slug)));
+    const main = screen.getByRole('main');
+    const footer = screen.getByRole('contentinfo');
+    expect(within(main).getByText('ส. 16 ม.ค. 2027 · 19:00')).toBeInTheDocument();
+    expect(within(footer).getByRole('button', { name: 'เลือกที่นั่ง' })).toBeDisabled();
+    expect(main).not.toContainElement(footer);
+    expect(main.nextElementSibling).toBe(footer);
   });
 
   it('turns an API 404 into the not-found page', async () => {

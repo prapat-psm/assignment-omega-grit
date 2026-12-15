@@ -17,6 +17,7 @@ import { ExpiredSheet } from '@/components/ExpiredSheet';
 import { MockBanner } from '@/components/MockBanner';
 import { OrderSummary } from '@/components/OrderSummary';
 import { PaymentMethodPicker } from '@/components/PaymentMethodPicker';
+import { PaymentSkeleton } from '@/components/PaymentSkeleton';
 import { StickyBar } from '@/components/StickyBar';
 import { Toast } from '@/components/Toast';
 import { Button } from '@/components/ui/Button';
@@ -32,6 +33,7 @@ import {
 /** Fake gateway time, so the demo looks like a real payment step (spec §12.2). */
 export const MOCK_PROCESSING_MS = 1_500;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const MAIN = 'mx-auto flex w-full max-w-160 flex-1 flex-col gap-4 px-4 py-3';
 
 /** Client part of screen 4b: pick a mock method, "pay", then POST /bookings. */
 export function PaymentStep({ hold }: { hold: Hold }) {
@@ -98,40 +100,41 @@ export function PaymentStep({ hold }: { hold: Hold }) {
     }
   }
 
-  if (!contact) {
-    return <div role="status" aria-label="กำลังโหลด" className="h-40 rounded-card bg-surface" />;
-  }
+  // Same skeleton as loading.tsx until the contact is read from the browser: no extra step.
+  if (!contact) return <PaymentSkeleton />;
 
   return (
     <>
-      <header className="flex items-center justify-between gap-3">
-        <h1 className="text-h1 font-semibold">ชำระเงิน</h1>
-        <Countdown
-          variant="pill"
-          expiresAt={hold.expiresAt}
-          serverNow={hold.serverNow}
-          onExpire={expire}
-        />
-      </header>
-      <MockBanner />
-      <OrderSummary hold={hold}>
-        <div className="flex items-start justify-between gap-3 text-sm">
-          <p className="text-text-muted">
-            {contact.customerName} · {maskEmail(contact.email)} · {maskPhone(contact.phone)}
-          </p>
-          <Link
-            href={checkoutPath}
-            className="shrink-0 text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
-          >
-            แก้ไข
-          </Link>
-        </div>
-      </OrderSummary>
-      <PaymentMethodPicker value={method} onChange={setMethod} disabled={paying} />
-      {failed && (
-        <Toast tone="danger" message="ระบบขัดข้อง ลองใหม่อีกครั้ง" onClose={() => setFailed(false)} />
-      )}
-      <StickyBar>
+      <main className={MAIN}>
+        <header className="flex items-center justify-between gap-3">
+          <h1 className="text-h1 font-semibold">ชำระเงิน</h1>
+          <Countdown
+            variant="pill"
+            expiresAt={hold.expiresAt}
+            serverNow={hold.serverNow}
+            onExpire={expire}
+          />
+        </header>
+        <MockBanner />
+        <OrderSummary hold={hold}>
+          <div className="flex items-start justify-between gap-3 text-sm">
+            <p className="text-text-muted">
+              {contact.customerName} · {maskEmail(contact.email)} · {maskPhone(contact.phone)}
+            </p>
+            <Link
+              href={checkoutPath}
+              className="shrink-0 text-primary underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              แก้ไข
+            </Link>
+          </div>
+        </OrderSummary>
+        <PaymentMethodPicker value={method} onChange={setMethod} disabled={paying} />
+        {failed && (
+          <Toast tone="danger" message="ระบบขัดข้อง ลองใหม่อีกครั้ง" onClose={() => setFailed(false)} />
+        )}
+      </main>
+      <StickyBar width="narrow">
         <Button
           className="w-full enabled:shadow-glow"
           disabled={!method || expired}

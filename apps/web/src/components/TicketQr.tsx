@@ -30,12 +30,19 @@ export function TicketQr({ value, label, className }: TicketQrProps) {
   }, [value]);
 
   return (
-    <div className={`aspect-square rounded-control bg-primary-fg p-3 ${className ?? ''}`}>
+    // The code sits inside a 12px white margin, laid out absolutely so the box stays a square
+    // of the width it is given, with or without the image (no jump when the QR arrives).
+    <div className={`relative aspect-square rounded-control bg-primary-fg ${className ?? ''}`}>
       {qr ? (
         // eslint-disable-next-line @next/next/no-img-element -- data: URL, nothing to optimise
-        <img src={qr.src} alt={label} data-value={qr.value} className="size-full" />
+        <img
+          src={qr.src}
+          alt={label}
+          data-value={qr.value}
+          className="absolute inset-3 size-[calc(100%-1.5rem)]"
+        />
       ) : (
-        <div role="status" aria-label="กำลังสร้าง QR" className="size-full" />
+        <div role="status" aria-label="กำลังสร้าง QR" className="absolute inset-3" />
       )}
     </div>
   );
