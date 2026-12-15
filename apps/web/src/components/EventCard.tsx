@@ -10,7 +10,7 @@ export function EventCard({ event }: { event: EventSummary }) {
       href={`/events/${event.slug}`}
       className="group flex w-full flex-col overflow-hidden rounded-card border border-border bg-surface transition-colors duration-150 ease-out hover:border-text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
     >
-      <div className="relative aspect-[16/9] bg-surface-2">
+      <div className="relative aspect-video bg-surface-2">
         {/* Local SVG posters: nothing for the image optimizer to do. */}
         <Image src={event.posterUrl} alt="" fill unoptimized className="object-cover" />
       </div>
