@@ -8,7 +8,7 @@ const FIELDS = ['ชื่อ-นามสกุล', 'อีเมล', 'เบ
 export default function CheckoutLoading() {
   return (
     <div role="status" aria-label="กำลังโหลด" aria-busy="true" className="contents">
-      <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-4 py-3">
+      <main className="mx-auto flex w-full max-w-160 flex-1 flex-col gap-4 px-4 py-3">
         <h1 className="text-h1 font-semibold">ข้อมูลผู้จอง</h1>
         <div
           data-skeleton="timer"

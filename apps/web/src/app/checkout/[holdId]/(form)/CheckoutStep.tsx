@@ -75,7 +75,7 @@ export function CheckoutStep({ hold, children }: { hold: Hold; children?: ReactN
 
   return (
     <>
-      <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-4 py-3">
+      <main className="mx-auto flex w-full max-w-160 flex-1 flex-col gap-4 px-4 py-3">
         {children}
         <Countdown
           expiresAt={hold.expiresAt}

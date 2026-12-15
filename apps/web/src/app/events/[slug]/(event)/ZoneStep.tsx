@@ -26,7 +26,7 @@ export function ZoneStep({ slug, zones, children }: Props) {
 
   return (
     <>
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-4">
+      <main className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 px-4 py-4">
         {children}
         <section aria-labelledby="zone-heading" className="flex flex-col gap-4">
           <h2 id="zone-heading" className="text-h2 font-semibold">

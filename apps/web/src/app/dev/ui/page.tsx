@@ -32,7 +32,7 @@ const colors = [
 /** Design system preview: tokens, primitives and every component, at 375 / 768 / 1440 px. */
 export default function UiPreviewPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 py-6">
+    <main className="mx-auto flex w-full max-w-360 flex-col gap-8 px-4 py-6">
       <header>
         <h1 className="text-display font-bold">Design system</h1>
         <p className="text-text-muted">Night stage · token จาก globals.css</p>

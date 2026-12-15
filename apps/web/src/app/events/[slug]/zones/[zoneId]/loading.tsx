@@ -8,7 +8,7 @@ const SEATS_PER_ROW = 10;
 export default function SeatLoading() {
   return (
     <div role="status" aria-label="กำลังโหลด" aria-busy="true" className="contents">
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-3">
+      <main className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-4 px-4 py-3">
         <div data-skeleton="header" className="flex items-center gap-3">
           <Skeleton className="size-11 shrink-0 rounded-full" />
           <div className="flex min-w-0 flex-1 flex-col">

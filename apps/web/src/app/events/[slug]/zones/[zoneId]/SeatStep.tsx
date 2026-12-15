@@ -118,7 +118,7 @@ export function SeatStep({ slug, eventId, zone, qty, initialSeats, children }: P
 
   return (
     <>
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-3">
+      <main className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-4 px-4 py-3">
         {children}
         {toast && (
           <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(undefined)} />

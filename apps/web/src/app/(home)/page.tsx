@@ -10,13 +10,13 @@ export default async function HomePage() {
   return (
     <>
       <header className="border-b border-border">
-        <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center px-4">
+        <div className="mx-auto flex h-14 w-full max-w-360 items-center px-4">
           <Link href="/" className="text-h2 font-bold tracking-tight">
             Omega <span className="text-primary">Live</span>
           </Link>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-6">
+      <main className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 px-4 py-6">
         <div className="flex flex-col gap-1">
           <h1 className="text-display font-bold">คอนเสิร์ตที่เปิดขาย</h1>
           <p className="text-text-muted">เลือกงานเพื่อจองที่นั่ง</p>

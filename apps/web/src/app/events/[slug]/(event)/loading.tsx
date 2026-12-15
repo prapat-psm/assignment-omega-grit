@@ -9,9 +9,9 @@ export default function EventLoading() {
       {/* Same box as the cover: edge to edge, 16:9 up to 420px, title over its bottom edge. */}
       <div
         data-skeleton="poster"
-        className="relative aspect-[16/9] max-h-[420px] w-full bg-surface-2 motion-safe:animate-pulse"
+        className="relative aspect-video max-h-105 w-full bg-surface-2 motion-safe:animate-pulse"
       >
-        <div className="absolute inset-0 mx-auto max-w-[1440px]">
+        <div className="absolute inset-0 mx-auto max-w-360">
           <div className="absolute inset-x-0 bottom-0 flex flex-col gap-1 px-4 pb-4">
             {/* Lighter bars than the poster block, like SkeletonText rows (title, then artist). */}
             <div aria-hidden className="flex items-center text-h1 md:text-display">
@@ -25,7 +25,7 @@ export default function EventLoading() {
           </div>
         </div>
       </div>
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-4">
+      <main className="mx-auto flex w-full max-w-360 flex-1 flex-col gap-6 px-4 py-4">
         <div className="flex flex-wrap gap-2">
           <Skeleton className="h-8.5 w-44 rounded-full" />
           <Skeleton className="h-8.5 w-60 rounded-full" />

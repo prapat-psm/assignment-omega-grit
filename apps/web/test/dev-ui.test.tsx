@@ -30,10 +30,10 @@ describe('/dev/ui preview', () => {
     // page + narrow StickyBar, and the two StickyBarSkeletons.
     expect(footers).toHaveLength(4);
     expect(footers.map((f) => f.firstElementChild?.className)).toEqual([
-      expect.stringContaining('max-w-[1440px]'),
-      expect.stringContaining('max-w-[640px]'),
-      expect.stringContaining('max-w-[1440px]'),
-      expect.stringContaining('max-w-[640px]'),
+      expect.stringContaining('max-w-360'),
+      expect.stringContaining('max-w-160'),
+      expect.stringContaining('max-w-360'),
+      expect.stringContaining('max-w-160'),
     ]);
   });
 

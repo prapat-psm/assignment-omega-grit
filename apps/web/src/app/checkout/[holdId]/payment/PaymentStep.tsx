@@ -33,7 +33,7 @@ import {
 /** Fake gateway time, so the demo looks like a real payment step (spec §12.2). */
 export const MOCK_PROCESSING_MS = 1_500;
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const MAIN = 'mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-4 py-3';
+const MAIN = 'mx-auto flex w-full max-w-160 flex-1 flex-col gap-4 px-4 py-3';
 
 /** Client part of screen 4b: pick a mock method, "pay", then POST /bookings. */
 export function PaymentStep({ hold }: { hold: Hold }) {
