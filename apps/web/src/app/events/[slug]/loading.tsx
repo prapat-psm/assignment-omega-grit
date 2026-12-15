@@ -9,7 +9,7 @@ export default function EventLoading() {
       <div data-skeleton="poster" className="aspect-[16/9] max-h-[420px] w-full">
         <Skeleton className="size-full" />
       </div>
-      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-4 py-4">
+      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-4">
         <div className="flex flex-wrap gap-2">
           <Skeleton className="h-8.5 w-40 rounded-full" />
           <Skeleton className="h-8.5 w-56 rounded-full" />
