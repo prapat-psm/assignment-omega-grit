@@ -72,7 +72,7 @@
 |---|---|---|
 | 12:24 | cover/footer เต็มจอ, desktop 1440px, skeleton ตรงหน้าจริงทุกหน้า (route group, shift ≤ 1px), STAGE ชัดขึ้น, `/dev/ui` ครบทุก component | #39 |
 | 12:40 | release **v0.3.1** ขึ้น `main` | #40, #41 |
-| 17:14 | bump **v1.0.0**: flow ครบ พร้อม demo (`versioning.md`) ไม่มีงานแก้เพิ่มแล้ว | #42 |
+| เย็น | bump **v1.0.0**: flow ครบ พร้อม demo (`versioning.md`) ไม่มีงานแก้เพิ่มแล้ว | #42 |
 
 ## หลักฐานที่มี
 
