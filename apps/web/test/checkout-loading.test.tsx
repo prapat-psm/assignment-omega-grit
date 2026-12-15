@@ -8,7 +8,15 @@ describe('loading skeletons for screens 4, 4b and 5', () => {
     render(<CheckoutLoading />);
     const status = screen.getByRole('status', { name: 'กำลังโหลด' });
     expect(status).toHaveAttribute('aria-busy', 'true');
-    expect(status.querySelectorAll('[data-skeleton]')).toHaveLength(3);
+    for (const part of ['timer', 'summary', 'form', 'sticky']) {
+      expect(status.querySelector(`[data-skeleton="${part}"]`)).toBeInTheDocument();
+    }
+    // Real labels, so the fields line up with the form that replaces them.
+    expect(screen.getByText('เบอร์โทรศัพท์')).toBeInTheDocument();
+    // Sticky footer after <main>, like CheckoutStep.
+    expect(screen.getByRole('main')).not.toContainElement(
+      status.querySelector('[data-skeleton="sticky"]'),
+    );
   });
 
   it('e-ticket: header and ticket placeholders', () => {
