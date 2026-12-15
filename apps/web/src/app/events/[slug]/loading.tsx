@@ -8,7 +8,7 @@ export default function EventLoading() {
     <div role="status" aria-label="กำลังโหลด" aria-busy="true" className="contents">
       <div
         data-skeleton="poster"
-        className="mx-auto aspect-[16/9] max-h-[420px] w-full max-w-[1120px]"
+        className="aspect-[16/9] max-h-[420px] w-full"
       >
         <Skeleton className="size-full" />
       </div>
