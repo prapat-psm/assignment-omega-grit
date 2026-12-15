@@ -3,6 +3,7 @@
 import { formatSatang, type ZoneWithAvailability } from '@omega/shared';
 import { clsx } from 'clsx';
 import type { CSSProperties } from 'react';
+import { Stage } from './Stage';
 import { ZONE_WIDTHS } from '@/lib/zone-layout';
 
 export type ZoneMapProps = {
@@ -21,12 +22,7 @@ export function ZoneMap({ zones, selectedId, onSelect }: ZoneMapProps) {
       aria-label="ผังโซน"
       className="mx-auto flex w-full max-w-xl flex-col items-center gap-3"
     >
-      <div
-        aria-hidden
-        className="mb-2 flex h-10 w-4/5 items-center justify-center rounded-control bg-surface-2 text-sm font-semibold tracking-[0.3em] text-text-muted"
-      >
-        STAGE
-      </div>
+      <Stage size="zones" />
       {ordered.map((zone, i) => {
         const soldOut = zone.availableSeats === 0;
         const selected = zone.id === selectedId;
