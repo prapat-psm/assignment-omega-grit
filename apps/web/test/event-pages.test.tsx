@@ -48,6 +48,17 @@ describe('event detail page (/events/[slug])', () => {
     expect(screen.getByRole('link', { name: 'กลับหน้ารายการงาน' })).toHaveAttribute('href', '/');
   });
 
+  it('puts the CTA footer after <main>, not inside it', async () => {
+    getSpy.mockResolvedValue(EVENT);
+    render(await EventDetailPage(props(EVENT.slug)));
+    const main = screen.getByRole('main');
+    const footer = screen.getByRole('contentinfo');
+    expect(within(main).getByText('ส. 16 ม.ค. 2027 · 19:00')).toBeInTheDocument();
+    expect(within(footer).getByRole('button', { name: 'เลือกที่นั่ง' })).toBeDisabled();
+    expect(main).not.toContainElement(footer);
+    expect(main.nextElementSibling).toBe(footer);
+  });
+
   it('turns an API 404 into the not-found page', async () => {
     getSpy.mockRejectedValue(new ApiClientError(404, 'NOT_FOUND', 'Event not found'));
     await expect(EventDetailPage(props('nope'))).rejects.toThrow('NEXT_NOT_FOUND');

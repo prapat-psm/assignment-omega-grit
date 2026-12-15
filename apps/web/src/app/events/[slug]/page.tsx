@@ -54,7 +54,7 @@ export default async function EventDetailPage({ params }: Props) {
           </div>
         </div>
       </div>
-      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-4 py-4">
+      <ZoneStep slug={event.slug} zones={event.zones}>
         <ul className="flex flex-wrap gap-2 text-sm">
           <li className="rounded-full border border-border bg-surface px-3 py-1.5 tabular-nums">
             {formatEventDate(event.startsAt)}
@@ -64,8 +64,7 @@ export default async function EventDetailPage({ params }: Props) {
           </li>
         </ul>
         <p className="text-text-muted">{event.description}</p>
-        <ZoneStep slug={event.slug} zones={event.zones} />
-      </main>
+      </ZoneStep>
     </>
   );
 }
