@@ -23,7 +23,7 @@
 | ส. 12 | กติกา repo + CI, Task 1-2 (monorepo, DB), release v0.1.0 | #1-#12, #14 |
 | อา. 13 | Task 3-9 (API ครบ, เว็บครบ) | #13, #15-#23 |
 | จ. 14 | Task 10-11 (e2e, README) ตีหนึ่ง ➝ deploy Railway (v0.2.0) ➝ แก้ bug หลัง deploy (v0.3.0) | #24-#36 |
-| อ. 15 | ซ้อม demo ➝ 19:00 demo (v1.0.0) | - |
+| อ. 15 | layout 1440px + skeleton ไม่ขยับ (#39) ➝ release v0.3.1 ➝ ซ้อม demo ➝ 19:00 demo (v1.0.0) | #39 |
 
 ## Task 0: กติกา repo (ก่อนเขียนโค้ด)
 
@@ -64,6 +64,13 @@
 | 12:35 | skeleton loading ทุกหน้า กัน layout shift (CLS 0) | #34 |
 | 12:38 | Node 22.9+ ใน README และ engines | #30 |
 | 12:55 | release **v0.3.0** ขึ้น `main` | #35, #36 |
+| 22:47 | decisions log + timeline และคู่มือรันในเครื่องทีละขั้น | #37, #38 |
+
+## ก่อน demo (15 ธ.ค.)
+
+| เวลา | เหตุการณ์ | PR |
+|---|---|---|
+| 12:24 | cover/footer เต็มจอ, desktop 1440px, skeleton ตรงหน้าจริงทุกหน้า (route group, shift ≤ 1px), STAGE ชัดขึ้น, `/dev/ui` ครบทุก component | #39 |
 
 ## หลักฐานที่มี
 
