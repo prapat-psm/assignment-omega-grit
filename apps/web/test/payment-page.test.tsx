@@ -71,6 +71,9 @@ describe('mock payment', () => {
     render(<PaymentStep hold={HOLD} />);
     expect(router.replace).toHaveBeenCalledWith(`/checkout/${HOLD.holdId}`);
     expect(screen.queryByRole('button', { name: /ชำระเงิน/ })).not.toBeInTheDocument();
+    // Until it moves on, the same skeleton as loading.tsx: no third look in between.
+    const status = screen.getByRole('status', { name: 'กำลังโหลด' });
+    expect(status.querySelectorAll('[data-skeleton="method"]')).toHaveLength(3);
   });
 
   it('recaps the contact masked, with a link to edit it', () => {

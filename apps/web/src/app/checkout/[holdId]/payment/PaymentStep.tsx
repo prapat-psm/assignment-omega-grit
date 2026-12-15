@@ -17,6 +17,7 @@ import { ExpiredSheet } from '@/components/ExpiredSheet';
 import { MockBanner } from '@/components/MockBanner';
 import { OrderSummary } from '@/components/OrderSummary';
 import { PaymentMethodPicker } from '@/components/PaymentMethodPicker';
+import { PaymentSkeleton } from '@/components/PaymentSkeleton';
 import { StickyBar } from '@/components/StickyBar';
 import { Toast } from '@/components/Toast';
 import { Button } from '@/components/ui/Button';
@@ -99,13 +100,8 @@ export function PaymentStep({ hold }: { hold: Hold }) {
     }
   }
 
-  if (!contact) {
-    return (
-      <main className={MAIN}>
-        <div role="status" aria-label="กำลังโหลด" className="h-40 rounded-card bg-surface" />
-      </main>
-    );
-  }
+  // Same skeleton as loading.tsx until the contact is read from the browser: no extra step.
+  if (!contact) return <PaymentSkeleton />;
 
   return (
     <>
