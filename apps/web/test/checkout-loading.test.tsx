@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import BookingLoading from '@/app/bookings/[code]/loading';
-import CheckoutLoading from '@/app/checkout/[holdId]/loading';
+import CheckoutLoading from '@/app/checkout/[holdId]/(form)/loading';
 
 describe('loading skeletons for screens 4, 4b and 5', () => {
   it('checkout: timer, summary and form placeholders, not the event-card skeleton', () => {

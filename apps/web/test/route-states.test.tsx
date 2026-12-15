@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import ErrorPage from '@/app/error';
 import GlobalError from '@/app/global-error';
-import Loading from '@/app/loading';
+import Loading from '@/app/(home)/loading';
 import NotFound from '@/app/not-found';
 
 describe('error.tsx', () => {

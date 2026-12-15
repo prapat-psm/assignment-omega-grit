@@ -1,9 +1,9 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import HomePage from '@/app/page';
-import EventDetailPage from '@/app/events/[slug]/page';
-import { ZoneStep } from '@/app/events/[slug]/ZoneStep';
+import HomePage from '@/app/(home)/page';
+import EventDetailPage from '@/app/events/[slug]/(event)/page';
+import { ZoneStep } from '@/app/events/[slug]/(event)/ZoneStep';
 import { ApiClientError, serverApi } from '@/lib/api';
 import { EVENT, ZONES } from './fixtures';
 

@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import PaymentLoading from '@/app/checkout/[holdId]/payment/loading';
-import EventLoading from '@/app/events/[slug]/loading';
+import EventLoading from '@/app/events/[slug]/(event)/loading';
 import SeatLoading from '@/app/events/[slug]/zones/[zoneId]/loading';
-import HomeLoading from '@/app/loading';
+import HomeLoading from '@/app/(home)/loading';
 
 function busyStatus() {
   const status = screen.getByRole('status', { name: 'กำลังโหลด' });
