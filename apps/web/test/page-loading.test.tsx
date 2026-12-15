@@ -13,6 +13,13 @@ function busyStatus() {
   return status;
 }
 
+/** The sticky footer is a sibling after <main>, not inside it. */
+function footerOutsideMain(status: HTMLElement) {
+  const footer = status.querySelector('[data-skeleton="sticky"]')?.closest('footer');
+  expect(footer).toBeInTheDocument();
+  expect(screen.getByRole('main')).not.toContainElement(footer ?? null);
+}
+
 describe('page skeletons keep the real page layout (no layout shift)', () => {
   it('screen 1: header and title stay in place above 3 cards', () => {
     render(<HomeLoading />);
@@ -27,7 +34,7 @@ describe('page skeletons keep the real page layout (no layout shift)', () => {
     expect(status.querySelector('[data-skeleton="poster"]')).toHaveClass('aspect-[16/9]');
     expect(status.querySelectorAll('[data-skeleton="zone"]')).toHaveLength(3);
     expect(status.querySelector('[data-skeleton="qty"]')).toBeInTheDocument();
-    expect(status.querySelector('[data-skeleton="sticky"]')).toBeInTheDocument();
+    footerOutsideMain(status);
   });
 
   it('screen 3 (3c): header, live pill, seat map rows and the sticky bar', () => {
@@ -36,7 +43,7 @@ describe('page skeletons keep the real page layout (no layout shift)', () => {
     expect(status.querySelector('[data-skeleton="header"]')).toBeInTheDocument();
     expect(status.querySelector('[data-skeleton="seat-map"]')).toBeInTheDocument();
     expect(status.querySelectorAll('[data-skeleton="seat-row"]')).toHaveLength(6);
-    expect(status.querySelector('[data-skeleton="sticky"]')).toBeInTheDocument();
+    footerOutsideMain(status);
   });
 
   it('screen 4b: payment header, mock banner, summary and method choices, not the contact form', () => {
@@ -44,6 +51,6 @@ describe('page skeletons keep the real page layout (no layout shift)', () => {
     const status = busyStatus();
     expect(status.querySelector('[data-skeleton="summary"]')).toBeInTheDocument();
     expect(status.querySelectorAll('[data-skeleton="method"]')).toHaveLength(3);
-    expect(status.querySelector('[data-skeleton="sticky"]')).toBeInTheDocument();
+    footerOutsideMain(status);
   });
 });

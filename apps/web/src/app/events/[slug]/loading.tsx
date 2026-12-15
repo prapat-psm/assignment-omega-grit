@@ -6,10 +6,7 @@ import { ZONE_WIDTHS } from '@/lib/zone-layout';
 export default function EventLoading() {
   return (
     <div role="status" aria-label="กำลังโหลด" aria-busy="true" className="contents">
-      <div
-        data-skeleton="poster"
-        className="aspect-[16/9] max-h-[420px] w-full"
-      >
+      <div data-skeleton="poster" className="aspect-[16/9] max-h-[420px] w-full">
         <Skeleton className="size-full" />
       </div>
       <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-6 px-4 py-4">
@@ -42,8 +39,8 @@ export default function EventLoading() {
             <Skeleton className="h-4 w-36 rounded-seat" />
           </div>
         </section>
-        <StickyBarSkeleton />
       </main>
+      <StickyBarSkeleton />
     </div>
   );
 }

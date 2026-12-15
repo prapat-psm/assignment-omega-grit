@@ -38,8 +38,8 @@ export default function SeatLoading() {
             <Skeleton key={i} className="h-8 w-24 rounded-seat" />
           ))}
         </div>
-        <StickyBarSkeleton />
       </main>
+      <StickyBarSkeleton />
     </div>
   );
 }

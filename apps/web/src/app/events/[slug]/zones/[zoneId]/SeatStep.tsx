@@ -8,7 +8,7 @@ import {
   type ZoneWithAvailability,
 } from '@omega/shared';
 import { useRouter } from 'next/navigation';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { SeatMap } from '@/components/SeatMap';
 import { StickyBar } from '@/components/StickyBar';
 import { Toast, type ToastTone } from '@/components/Toast';
@@ -22,6 +22,8 @@ type Props = {
   zone: ZoneWithAvailability;
   qty: number;
   initialSeats: Seat[];
+  /** Top of <main>: the page header. */
+  children?: ReactNode;
 };
 
 const TOAST_MS = 4_000;
@@ -30,7 +32,7 @@ const seatName = (s: Seat) => `${s.rowLabel}${s.number}`;
 const takenMessage = (taken: Seat[]) => `ที่นั่ง ${taken.map(seatName).join(', ')} เพิ่งถูกจอง`;
 
 /** Seat selection state: live seat map, sticky summary and the hold request. */
-export function SeatStep({ slug, eventId, zone, qty, initialSeats }: Props) {
+export function SeatStep({ slug, eventId, zone, qty, initialSeats, children }: Props) {
   const router = useRouter();
   const [seats, setSeats] = useState(initialSeats);
   const [selected, setSelected] = useState<string[]>([]);
@@ -116,25 +118,28 @@ export function SeatStep({ slug, eventId, zone, qty, initialSeats }: Props) {
 
   return (
     <>
-      {toast && (
-        <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(undefined)} />
-      )}
-      <p className="flex items-center gap-2 self-start rounded-full border border-border bg-surface px-3 py-1 text-xs text-text-muted">
-        <span
-          aria-hidden
-          className={live ? 'size-2 rounded-full bg-success' : 'size-2 rounded-full bg-warning'}
+      <main className="mx-auto flex w-full max-w-[1120px] flex-1 flex-col gap-4 px-4 py-3">
+        {children}
+        {toast && (
+          <Toast tone={toast.tone} message={toast.message} onClose={() => setToast(undefined)} />
+        )}
+        <p className="flex items-center gap-2 self-start rounded-full border border-border bg-surface px-3 py-1 text-xs text-text-muted">
+          <span
+            aria-hidden
+            className={live ? 'size-2 rounded-full bg-success' : 'size-2 rounded-full bg-warning'}
+          />
+          {live ? 'อัปเดตสด' : 'อัปเดตทุก 5 วินาที'}
+        </p>
+        <SeatMap
+          seats={seats}
+          qty={qty}
+          selected={selected}
+          zoneColor={zone.color}
+          onToggle={(id) =>
+            setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+          }
         />
-        {live ? 'อัปเดตสด' : 'อัปเดตทุก 5 วินาที'}
-      </p>
-      <SeatMap
-        seats={seats}
-        qty={qty}
-        selected={selected}
-        zoneColor={zone.color}
-        onToggle={(id) =>
-          setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
-        }
-      />
+      </main>
       <StickyBar>
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm text-text-muted">

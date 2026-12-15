@@ -41,8 +41,8 @@ export default function PaymentLoading() {
             </div>
           ))}
         </div>
-        <StickyBarSkeleton price={false} />
       </main>
+      <StickyBarSkeleton price={false} width="narrow" />
     </div>
   );
 }

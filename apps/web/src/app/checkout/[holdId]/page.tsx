@@ -9,10 +9,14 @@ export default async function CheckoutPage({ params }: Props) {
   const { holdId } = await params;
   const hold = await loadHold(holdId);
 
-  return (
+  const title = <h1 className="text-h1 font-semibold">ข้อมูลผู้จอง</h1>;
+
+  return hold ? (
+    <CheckoutStep hold={hold}>{title}</CheckoutStep>
+  ) : (
     <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-4 py-3">
-      <h1 className="text-h1 font-semibold">ข้อมูลผู้จอง</h1>
-      {hold ? <CheckoutStep hold={hold} /> : <ExpiredSheet href="/" />}
+      {title}
+      <ExpiredSheet href="/" />
     </main>
   );
 }
