@@ -16,7 +16,7 @@ describe('StickyBar', () => {
     render(<StickyBar>x</StickyBar>);
     const footer = screen.getByRole('contentinfo');
     expect(footer).toHaveClass('sticky', 'bottom-0', 'w-full');
-    expect(footer.firstElementChild).toHaveClass('mx-auto', 'max-w-[1120px]');
+    expect(footer.firstElementChild).toHaveClass('mx-auto', 'max-w-[1440px]');
   });
 
   it('matches the narrow checkout container when asked', () => {
