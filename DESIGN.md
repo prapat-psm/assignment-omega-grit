@@ -112,7 +112,7 @@ Token อยู่ใน `apps/web/src/app/globals.css` (`@theme` ของ Tail
 
 ## 6. Layout + responsive
 
-- Figma วาดที่ 390 (มือถือ) และ 1280 (desktop) แต่โค้ดต้อง **ตรวจที่ 375 ก่อน** แล้วดู 768 และ 1280 (เนื้อหา max-width 1120 จัดกึ่งกลาง)
+- Figma วาดที่ 390 (มือถือ) และ 1280 (desktop) แต่โค้ดต้อง **ตรวจที่ 375 ก่อน** แล้วดู 768 และ 1280 (เนื้อหา max-width 1440 จัดกึ่งกลาง)
 - Padding ข้างจอ 16px · ปุ่ม ≥ 48px (`min-h-12`) · touch target ≥ 44px (ที่นั่ง 32px แต่เลื่อน/ซูมได้)
 - Sticky bar สูง 72px (`min-h-18`) + `env(safe-area-inset-bottom)`
 - ผังที่นั่งกว้างกว่าจอได้: scroll แนวนอนภายในกล่อง (`overflow-x-auto`) ห้ามทำให้ทั้งหน้า scroll แนวนอน
