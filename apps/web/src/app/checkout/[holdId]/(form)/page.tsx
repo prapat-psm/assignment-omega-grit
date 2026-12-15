@@ -1,6 +1,6 @@
 import { ExpiredSheet } from '@/components/ExpiredSheet';
 import { CheckoutStep } from './CheckoutStep';
-import { loadHold } from './loadHold';
+import { loadHold } from '../loadHold';
 
 type Props = { params: Promise<{ holdId: string }> };
 
