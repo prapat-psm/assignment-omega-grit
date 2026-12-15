@@ -2,7 +2,7 @@ import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
 
 /** Inner width of the bar: the same max container as the page's <main> above it. */
-const WIDTHS = { page: 'max-w-[1440px]', narrow: 'max-w-[640px]' } as const;
+const WIDTHS = { page: 'max-w-360', narrow: 'max-w-160' } as const;
 
 type Props = { children: ReactNode; width?: keyof typeof WIDTHS };
 

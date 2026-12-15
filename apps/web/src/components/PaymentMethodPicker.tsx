@@ -42,7 +42,7 @@ export function PaymentMethodPicker({ value, onChange, disabled }: PaymentMethod
               checked ? 'border-primary' : 'border-border',
             )}
           >
-            <label className="flex min-h-14 cursor-pointer items-center gap-3 p-4 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary">
+            <label className="flex min-h-14 cursor-pointer items-center gap-3 p-4 has-focus-visible:outline-2 has-focus-visible:outline-primary">
               <input
                 type="radio"
                 name="payment-method"
