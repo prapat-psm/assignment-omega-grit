@@ -12,7 +12,7 @@ export default async function PaymentPage({ params }: Props) {
   return hold ? (
     <PaymentStep hold={hold} />
   ) : (
-    <main className="mx-auto flex w-full max-w-[640px] flex-1 flex-col gap-4 px-4 py-3">
+    <main className="mx-auto flex w-full max-w-160 flex-1 flex-col gap-4 px-4 py-3">
       <ExpiredSheet href="/" />
     </main>
   );

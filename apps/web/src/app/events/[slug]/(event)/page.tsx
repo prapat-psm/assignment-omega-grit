@@ -24,10 +24,10 @@ export default async function EventDetailPage({ params }: Props) {
 
   return (
     <>
-      <div className="relative aspect-[16/9] max-h-[420px] w-full bg-surface-2">
+      <div className="relative aspect-video max-h-105 w-full bg-surface-2">
         <Image src={event.posterUrl} alt="" fill unoptimized priority className="object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/40 to-transparent" />
-        <div className="absolute inset-0 mx-auto max-w-[1440px]">
+        <div className="absolute inset-0 mx-auto max-w-360">
           <Link
             href="/"
             aria-label="กลับหน้ารายการงาน"

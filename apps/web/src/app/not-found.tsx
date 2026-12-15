@@ -2,7 +2,7 @@ import Link from 'next/link';
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center gap-4 px-4 py-16 text-center">
+    <main className="mx-auto flex w-full max-w-360 flex-1 flex-col items-center justify-center gap-4 px-4 py-16 text-center">
       <h1 className="text-h1 font-semibold">ไม่พบหน้าที่ต้องการ</h1>
       <p className="text-text-muted">งานนี้อาจถูกลบไปแล้ว หรือลิงก์ไม่ถูกต้อง</p>
       <Link

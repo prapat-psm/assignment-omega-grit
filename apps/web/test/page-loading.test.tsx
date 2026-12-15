@@ -31,7 +31,7 @@ describe('page skeletons keep the real page layout (no layout shift)', () => {
   it('screen 2 (2c): poster, info, zone map, ticket count and the sticky bar', () => {
     render(<EventLoading />);
     const status = busyStatus();
-    expect(status.querySelector('[data-skeleton="poster"]')).toHaveClass('aspect-[16/9]');
+    expect(status.querySelector('[data-skeleton="poster"]')).toHaveClass('aspect-video');
     expect(status.querySelectorAll('[data-skeleton="zone"]')).toHaveLength(3);
     expect(status.querySelector('[data-skeleton="qty"]')).toBeInTheDocument();
     footerOutsideMain(status);

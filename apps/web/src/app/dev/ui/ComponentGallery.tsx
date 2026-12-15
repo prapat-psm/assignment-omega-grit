@@ -166,7 +166,7 @@ export function ComponentGallery() {
       </Section>
 
       <Section title="PaymentMethodPicker">
-        <div className="max-w-[640px]">
+        <div className="max-w-160">
           <PaymentMethodPicker value={method} onChange={setMethod} />
         </div>
       </Section>
@@ -202,7 +202,7 @@ export function ComponentGallery() {
         <div className="grid gap-4 md:grid-cols-2">
           <Frame label="Skeleton · SkeletonText (สูงเท่าบรรทัดจริงของ text class)" className="p-4">
             <div className="flex flex-col gap-2">
-              <Skeleton className="aspect-[16/9] max-w-xs rounded-control" />
+              <Skeleton className="aspect-video max-w-xs rounded-control" />
               <SkeletonText className="text-display" bar="w-2/3" />
               <SkeletonText className="text-h1" bar="w-1/2" />
               <SkeletonText className="text-h2" bar="w-3/4" />

@@ -5,7 +5,7 @@ import { Skeleton, SkeletonText } from '@/components/ui/Skeleton';
 export default function BookingLoading() {
   return (
     <div role="status" aria-label="กำลังโหลด" aria-busy="true" className="contents">
-      <main className="mx-auto flex w-full max-w-[480px] flex-1 flex-col gap-4 px-4 py-6">
+      <main className="mx-auto flex w-full max-w-120 flex-1 flex-col gap-4 px-4 py-6">
         <div data-skeleton="header" className="flex flex-col items-center gap-2">
           <Skeleton className="size-14 rounded-full" />
           <SkeletonText className="w-full justify-center text-display" bar="w-36" />
