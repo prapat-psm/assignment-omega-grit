@@ -51,7 +51,7 @@ Token ทั้งหมดใน §1 นำไปใช้ใน `apps/web/src/
 - Shadow: ไม่ใช้เงาบนพื้นเข้ม ใช้ `border` + glow ของ primary (`0 0 24px #E11D6355`) เฉพาะ CTA หลัก
 
 ### Layout
-- Mobile-first ออกแบบที่ 375×812 ก่อน แล้วค่อยขยายไป tablet 768 และ desktop 1280 (max-width 1120 จัดกึ่งกลาง)
+- Mobile-first ออกแบบที่ 375×812 ก่อน แล้วค่อยขยายไป tablet 768 และ desktop 1280 (max-width 1440 จัดกึ่งกลาง)
 - Padding ข้างจอ 16px; ปุ่มสูงอย่างน้อย 48px; touch target ขั้นต่ำ 44px (ยกเว้นปุ่มที่นั่งที่ใช้ 32px แต่ซูมได้)
 - Sticky bottom bar สูง 72px + safe-area-inset-bottom
 
