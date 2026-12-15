@@ -13,8 +13,10 @@ export function Skeleton({ className }: { className?: string }) {
 export function SkeletonText({ className, bar }: { className?: string; bar: string }) {
   return (
     <div aria-hidden className={clsx('flex items-center', className)}>
-      {'​'}
-      <span className={clsx('h-[0.75em] rounded-seat bg-surface-2 motion-safe:animate-pulse', bar)} />
+      {'\u200b'}
+      <span
+        className={clsx('h-[0.75em] rounded-seat bg-surface-2 motion-safe:animate-pulse', bar)}
+      />
     </div>
   );
 }
