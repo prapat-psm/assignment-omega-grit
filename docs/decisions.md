@@ -158,7 +158,7 @@ feature/seat-map ─PR (rebase)─▶ develop (UAT) ─PR release (merge commit)
 
 - `package.json` ที่ root เป็นต้นทางเดียว · bump เฉพาะใน release PR · CI ติด tag `vX.Y.Z` + GitHub Release เอง
 - ทำไมไม่แยก version ต่อ package: web กับ api deploy คู่กันเสมอ, `shared` ไม่ได้ publish
-- Release: v0.1.0 (12 ธ.ค.) ➝ v0.2.0 (14 ธ.ค. เช้า, deploy แรก) ➝ v0.3.0 (14 ธ.ค., fix หลัง deploy) ➝ v1.0.0 วัน demo
+- Release: v0.1.0 (12 ธ.ค.) ➝ v0.2.0 (14 ธ.ค. เช้า, deploy แรก) ➝ v0.3.0 (14 ธ.ค., fix หลัง deploy) ➝ v0.3.1 (15 ธ.ค., layout 1440px + skeleton) ➝ v1.0.0 (15 ธ.ค., flow ครบ พร้อม demo)
 
 ## 14. Auth: วางแผนแต่ยังไม่ทำ
 
